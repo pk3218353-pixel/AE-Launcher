@@ -57,6 +57,14 @@ public final class AeSettings {
     public static final String KEY_AUTO_FOCUS_SEARCH = "ae_auto_focus_search";
     public static final String KEY_BACKUP_LAYOUT = "ae_backup_layout";
     public static final String KEY_RESTORE_LAYOUT = "ae_restore_layout";
+    public static final String KEY_DRAWER_BLUR = "ae_drawer_blur";
+    public static final String KEY_GLANCE_WEATHER = "ae_glance_weather";
+    public static final String KEY_GLANCE_CALENDAR = "ae_glance_calendar";
+    public static final String KEY_DRAWER_CONTACTS = "ae_drawer_contacts";
+    public static final String KEY_CUSTOM_LABELS = "ae_custom_labels";
+    public static final String KEY_LOCKED_APPS = "ae_locked_apps";
+    public static final String KEY_WEATHER_CACHE_TEXT = "ae_weather_cache_text";
+    public static final String KEY_WEATHER_CACHE_TIME = "ae_weather_cache_time";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -317,5 +325,112 @@ public final class AeSettings {
 
     public static boolean isAutoFocusSearchEnabled(Context context) {
         return prefs(context).getBoolean(KEY_AUTO_FOCUS_SEARCH, false);
+    }
+
+    public static boolean isDrawerBlurEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_DRAWER_BLUR, true);
+    }
+
+    public static boolean isGlanceWeatherEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_GLANCE_WEATHER, false);
+    }
+
+    public static boolean isGlanceCalendarEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_GLANCE_CALENDAR, false);
+    }
+
+    public static boolean isDrawerContactsEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_DRAWER_CONTACTS, false);
+    }
+
+    public static String getCachedWeatherText(Context context) {
+        return prefs(context).getString(KEY_WEATHER_CACHE_TEXT, null);
+    }
+
+    public static long getCachedWeatherTime(Context context) {
+        return prefs(context).getLong(KEY_WEATHER_CACHE_TIME, 0L);
+    }
+
+    public static void setCachedWeather(Context context, String text, long timeMs) {
+        prefs(context).edit()
+                .putString(KEY_WEATHER_CACHE_TEXT, text)
+                .putLong(KEY_WEATHER_CACHE_TIME, timeMs)
+                .apply();
+    }
+
+    private static volatile java.util.Map<String, String> sCustomLabelsCache = null;
+
+    private static java.util.Map<String, String> ensureCustomLabelsCache(Context context) {
+        java.util.Map<String, String> cache = sCustomLabelsCache;
+        if (cache != null) {
+            return cache;
+        }
+        cache = new java.util.HashMap<>();
+        String raw = prefs(context).getString(KEY_CUSTOM_LABELS, null);
+        if (raw != null && !raw.isEmpty()) {
+            try {
+                org.json.JSONObject obj = new org.json.JSONObject(raw);
+                java.util.Iterator<String> keys = obj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String val = obj.optString(k, null);
+                    if (val != null && !val.trim().isEmpty()) {
+                        cache.put(k, val.trim());
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        sCustomLabelsCache = cache;
+        return cache;
+    }
+
+    public static String getCustomLabel(Context context, ComponentName component) {
+        if (context == null || component == null) {
+            return null;
+        }
+        return ensureCustomLabelsCache(context).get(component.flattenToString());
+    }
+
+    public static void setCustomLabel(Context context, ComponentName component, String label) {
+        if (context == null || component == null) {
+            return;
+        }
+        java.util.Map<String, String> cache = new java.util.HashMap<>(ensureCustomLabelsCache(context));
+        String key = component.flattenToString();
+        String trimmed = label != null ? label.trim() : "";
+        if (trimmed.isEmpty()) {
+            cache.remove(key);
+        } else {
+            cache.put(key, trimmed);
+        }
+        sCustomLabelsCache = cache;
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject(cache);
+            prefs(context).edit().putString(KEY_CUSTOM_LABELS, obj.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static Set<String> getLockedApps(Context context) {
+        return new HashSet<>(prefs(context).getStringSet(KEY_LOCKED_APPS, new HashSet<String>()));
+    }
+
+    public static boolean isAppLocked(Context context, ComponentName component) {
+        return component != null && getLockedApps(context).contains(component.flattenToString());
+    }
+
+    public static void setAppLocked(Context context, ComponentName component, boolean locked) {
+        if (component == null) {
+            return;
+        }
+        Set<String> set = getLockedApps(context);
+        String flat = component.flattenToString();
+        if (locked) {
+            set.add(flat);
+        } else {
+            set.remove(flat);
+        }
+        prefs(context).edit().putStringSet(KEY_LOCKED_APPS, set).apply();
     }
 }

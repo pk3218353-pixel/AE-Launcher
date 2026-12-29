@@ -101,6 +101,24 @@ public class DynamicIslandView extends View implements Insettable {
     private String mCachedTrackTitle = null;
     private String mActiveMediaPkg = null;
     private String mCachedEllipsizedTrack = null;
+    private android.graphics.Bitmap mAlbumArtBitmap = null;
+    private android.graphics.BitmapShader mAlbumArtShader = null;
+    private long mMediaDurationMs = 0L;
+    private long mMediaPositionMs = 0L;
+    private final java.util.Map<String, android.graphics.drawable.Drawable> mPeekIconCache = new java.util.HashMap<>();
+    private final RectF mRectPeek0 = new RectF();
+    private final RectF mRectPeek1 = new RectF();
+    private final Runnable mLiveTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (NotificationListener.sActiveCallPresent
+                    || NotificationListener.sActiveTimerPresent
+                    || (mIsPlayingMedia && mCurrentState == STATE_EXPANDED)) {
+                invalidate();
+                mAnimationHandler.postDelayed(this, 1000L);
+            }
+        }
+    };
     private String mCachedAlarmLabel = null;
     private long mLastClockMinute = -1L;
     private long mLastDateDay = -1L;
@@ -312,7 +330,7 @@ public class DynamicIslandView extends View implements Insettable {
         mCompactWidth = Math.round(dp(AeSettings.getIslandWidth(context)));
         mCompactHeight = Math.round(dp(AeSettings.getIslandHeight(context)));
         mExpandedWidth = Math.round(dp(340));
-        mExpandedHeight = Math.round(dp(164));
+        mExpandedHeight = Math.round(dp(174));
 
         ViewGroup.LayoutParams lp = getLayoutParams();
         if (lp instanceof FrameLayout.LayoutParams) {
@@ -383,6 +401,12 @@ public class DynamicIslandView extends View implements Insettable {
         if (!TextUtils.equals(track, mCachedTrackTitle)) {
             mCachedTrackTitle = track;
             mCachedEllipsizedTrack = null;
+        }
+        mAnimationHandler.removeCallbacks(mLiveTickRunnable);
+        if (NotificationListener.sActiveCallPresent
+                || NotificationListener.sActiveTimerPresent
+                || (mIsPlayingMedia && mCurrentState == STATE_EXPANDED)) {
+            mAnimationHandler.postDelayed(mLiveTickRunnable, 1000L);
         }
         if (mAudioManager != null) {
             try {
@@ -485,6 +509,17 @@ public class DynamicIslandView extends View implements Insettable {
                             String artist = meta.getString(MediaMetadata.METADATA_KEY_ARTIST);
                             if (!TextUtils.isEmpty(title)) {
                                 mActiveMediaPkg = controller.getPackageName();
+                                mMediaDurationMs = meta.getLong(MediaMetadata.METADATA_KEY_DURATION);
+                                PlaybackState ps = controller.getPlaybackState();
+                                mMediaPositionMs = ps != null ? ps.getPosition() : 0L;
+                                android.graphics.Bitmap art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                                if (art == null) {
+                                    art = meta.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                                }
+                                if (art != mAlbumArtBitmap) {
+                                    mAlbumArtBitmap = art;
+                                    mAlbumArtShader = null;
+                                }
                                 return TextUtils.isEmpty(artist) ? title : title + " • " + artist;
                             }
                         }
@@ -494,6 +529,10 @@ public class DynamicIslandView extends View implements Insettable {
         } catch (Throwable ignored) {
         }
         mActiveMediaPkg = null;
+        mAlbumArtBitmap = null;
+        mAlbumArtShader = null;
+        mMediaDurationMs = 0L;
+        mMediaPositionMs = 0L;
         return null;
     }
 
@@ -560,6 +599,7 @@ public class DynamicIslandView extends View implements Insettable {
         }
         removeCallbacks(mLongClickRunnable);
         mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
+        mAnimationHandler.removeCallbacks(mLiveTickRunnable);
         Context ctx = getContext();
         if (ctx != null) {
             try {
@@ -597,8 +637,22 @@ public class DynamicIslandView extends View implements Insettable {
 
     private boolean isIdleForAutoHide() {
         return mAutoHideIdle && !mIsCharging && !mIsPlayingMedia
+                && !NotificationListener.sActiveCallPresent
+                && !NotificationListener.sActiveTimerPresent
                 && mActiveNotificationCount == 0 && !mTickerActive
                 && !mBtAudioConnected && mCurrentState == STATE_COMPACT;
+    }
+
+    private String formatLiveElapsed(long baseMs, boolean countDown) {
+        long diffMs = countDown ? (baseMs - System.currentTimeMillis()) : (System.currentTimeMillis() - baseMs);
+        long sec = Math.max(0L, diffMs / 1000L);
+        long h = sec / 3600L;
+        long m = (sec % 3600L) / 60L;
+        long s = sec % 60L;
+        if (h > 0) {
+            return String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s);
+        }
+        return String.format(java.util.Locale.US, "%02d:%02d", m, s);
     }
 
     @Override
@@ -610,13 +664,18 @@ public class DynamicIslandView extends View implements Insettable {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int baseCompactW = mCompactWidth;
+        int baseCompactH = mCompactHeight;
         if (mTickerActive && mCurrentState == STATE_COMPACT) {
-            baseCompactW = Math.round(dp(290));
+            baseCompactW = Math.round(dp(312));
+            baseCompactH = mCompactHeight + Math.round(dp(32));
         } else if (isIdleForAutoHide()) {
             baseCompactW = Math.round(dp(42));
         }
+        List<NotificationListener.NotifPeek> peeks = NotificationListener.sRecentPeeks;
+        int extraPeekH = (peeks != null && !peeks.isEmpty()) ? Math.round(dp(Math.min(2, peeks.size()) * 20 + 10)) : 0;
+        int targetExpandedH = mExpandedHeight + extraPeekH;
         int w = (int) (baseCompactW + (mExpandedWidth - baseCompactW) * mExpandProgress);
-        int h = (int) (mCompactHeight + (mExpandedHeight - mCompactHeight) * mExpandProgress);
+        int h = (int) (baseCompactH + (targetExpandedH - baseCompactH) * mExpandProgress);
         setMeasuredDimension(w, h);
     }
 
@@ -627,7 +686,9 @@ public class DynamicIslandView extends View implements Insettable {
         if (width <= 0 || height <= 0) {
             return;
         }
-        final float radius = mCompactHeight * 0.5f + (dp(24) - mCompactHeight * 0.5f) * mExpandProgress;
+        final float compactRadius = (mTickerActive && mCurrentState == STATE_COMPACT)
+                ? dp(22) : (mCompactHeight * 0.5f);
+        final float radius = compactRadius + (dp(24) - compactRadius) * mExpandProgress;
         mBoundsRect.set(0, 0, width, height);
 
         boolean glassLight = AeSettings.ISLAND_STYLE_GLASS.equals(mPillStyle)
@@ -678,18 +739,76 @@ public class DynamicIslandView extends View implements Insettable {
         final int fgPrimary = lightSurface ? 0xFF1F2329 : 0xFFFFFFFF;
         final int fgSecondary = lightSurface ? 0xCC1F2329 : 0xEEFFFFFF;
 
-        if (mTickerActive && !TextUtils.isEmpty(mTickerText)) {
-            float pad = dp(12);
-            mAccentPaint.setColor(0xFFFFD54F);
+        // Priority 1: Live Call pill
+        if (NotificationListener.sActiveCallPresent) {
+            float pad = dp(11);
+            mAccentPaint.setColor(0xFF00E676);
             canvas.drawCircle(pad + dp(3.5f), centerY, dp(3.5f), mAccentPaint);
             mTextPaint.setTextAlign(Paint.Align.LEFT);
-            mTextPaint.setTextSize(sp(11f));
+            mTextPaint.setTextSize(sp(10.5f));
+            mTextPaint.setFakeBoldText(true);
+            mTextPaint.setColor(0xFF00E676);
+            canvas.drawText("📞 Call", pad + dp(10), centerY + dp(3.8f), mTextPaint);
+            mTextPaint.setTextAlign(Paint.Align.RIGHT);
+            mTextPaint.setColor(fgPrimary);
+            canvas.drawText(formatLiveElapsed(NotificationListener.sActiveCallBaseMs, false),
+                    width - pad, centerY + dp(3.8f), mTextPaint);
+            return;
+        }
+
+        // Priority 2: Live Timer / Stopwatch pill
+        if (NotificationListener.sActiveTimerPresent) {
+            float pad = dp(11);
+            mAccentPaint.setColor(0xFFFFB300);
+            canvas.drawCircle(pad + dp(3.5f), centerY, dp(3.5f), mAccentPaint);
+            mTextPaint.setTextAlign(Paint.Align.LEFT);
+            mTextPaint.setTextSize(sp(10.5f));
+            mTextPaint.setFakeBoldText(true);
+            mTextPaint.setColor(0xFFFFB300);
+            canvas.drawText(NotificationListener.sActiveTimerCountDown ? "⏱ Timer" : "⏱ Watch",
+                    pad + dp(10), centerY + dp(3.8f), mTextPaint);
+            mTextPaint.setTextAlign(Paint.Align.RIGHT);
+            mTextPaint.setColor(fgPrimary);
+            canvas.drawText(formatLiveElapsed(
+                    NotificationListener.sActiveTimerBaseMs,
+                    NotificationListener.sActiveTimerCountDown),
+                    width - pad, centerY + dp(3.8f), mTextPaint);
+            return;
+        }
+
+        if (mTickerActive && !TextUtils.isEmpty(mTickerText)) {
+            float pad = dp(12);
+            // Row 1: left and right of the camera cutout (keep center completely clear)
+            float row1CenterY = mCompactHeight * 0.5f;
+            mAccentPaint.setColor(0xFFFFD54F);
+            canvas.drawCircle(pad + dp(3.5f), row1CenterY, dp(3.5f), mAccentPaint);
+            android.graphics.drawable.Drawable tickerIcon =
+                    getCachedAppIcon(NotificationListener.sLatestTickerPkg);
+            if (tickerIcon != null) {
+                int iconSize = Math.round(dp(16));
+                int ix = Math.round(pad + dp(11));
+                int iy = Math.round(row1CenterY - iconSize * 0.5f);
+                tickerIcon.setBounds(ix, iy, ix + iconSize, iy + iconSize);
+                tickerIcon.draw(canvas);
+            }
+            mTextPaint.setTextAlign(Paint.Align.RIGHT);
+            mTextPaint.setTextSize(sp(10f));
+            mTextPaint.setFakeBoldText(true);
+            mTextPaint.setColor(0xFFFFD54F);
+            String badgeLabel = mActiveNotificationCount > 1
+                    ? ("🔔 " + mActiveNotificationCount) : "New";
+            canvas.drawText(badgeLabel, width - pad, row1CenterY + dp(3.5f), mTextPaint);
+
+            // Row 2: full unobstructed notification content directly below the camera cutout
+            float row2CenterY = mCompactHeight + dp(14);
+            mTextPaint.setTextAlign(Paint.Align.LEFT);
+            mTextPaint.setTextSize(sp(11.5f));
             mTextPaint.setFakeBoldText(true);
             mTextPaint.setColor(fgPrimary);
             mTrackPaint.set(mTextPaint);
             String clipped = TextUtils.ellipsize(mTickerText, mTrackPaint,
-                    Math.max(10f, width - pad * 2 - dp(14)), TextUtils.TruncateAt.END).toString();
-            canvas.drawText(clipped, pad + dp(11), centerY + dp(3.8f), mTextPaint);
+                    Math.max(10f, width - pad * 2), TextUtils.TruncateAt.END).toString();
+            canvas.drawText(clipped, pad, row2CenterY + dp(4f), mTextPaint);
             return;
         }
 
@@ -817,25 +936,92 @@ public class DynamicIslandView extends View implements Insettable {
         canvas.drawText("🎛", mRectTune.centerX(), mRectTune.centerY() + dp(4.5f), mTextPaint);
 
         float trackY = padding + dp(53);
-        mRectTrackJump.set(padding, trackY - dp(12), width - padding, trackY + dp(4));
+        float nextY = padding + dp(62);
+
+        // Quick notification peek (up to 2 recent snippets with app icon)
+        mRectPeek0.setEmpty();
+        mRectPeek1.setEmpty();
+        List<NotificationListener.NotifPeek> peeks = NotificationListener.sRecentPeeks;
+        float peekY = padding + dp(45);
+        if (peeks != null && !peeks.isEmpty()) {
+            int maxP = Math.min(2, peeks.size());
+            for (int i = 0; i < maxP; i++) {
+                NotificationListener.NotifPeek p = peeks.get(i);
+                float rowTop = peekY + i * dp(20);
+                RectF hitRect = i == 0 ? mRectPeek0 : mRectPeek1;
+                hitRect.set(padding, rowTop, width - padding, rowTop + dp(18));
+                android.graphics.drawable.Drawable appIcon = getCachedAppIcon(p.pkg);
+                if (appIcon != null) {
+                    int iconSize = Math.round(dp(14));
+                    int left = Math.round(padding);
+                    int top = Math.round(rowTop + dp(2));
+                    appIcon.setBounds(left, top, left + iconSize, top + iconSize);
+                    appIcon.draw(canvas);
+                }
+                String line = !TextUtils.isEmpty(p.title)
+                        ? (!TextUtils.isEmpty(p.text) ? (p.title + ": " + p.text) : p.title)
+                        : p.text;
+                mTextPaint.setTextAlign(Paint.Align.LEFT);
+                mTextPaint.setTextSize(sp(9.5f));
+                mTextPaint.setFakeBoldText(false);
+                mTextPaint.setColor(fgSub);
+                mTrackPaint.set(mTextPaint);
+                String clipped = TextUtils.ellipsize(line, mTrackPaint,
+                        width - padding * 2 - dp(20), TextUtils.TruncateAt.END).toString();
+                canvas.drawText(clipped, padding + dp(19), rowTop + dp(12.5f), mTextPaint);
+            }
+            trackY = peekY + maxP * dp(20) + dp(13);
+            nextY = trackY + dp(14);
+        }
+
+        // Media row with optional album art thumbnail + thin progress bar
+        float textLeft = padding;
+        if (mAlbumArtBitmap != null && !mAlbumArtBitmap.isRecycled()) {
+            float artSize = dp(24);
+            RectF artRect = new RectF(padding, trackY - dp(15), padding + artSize, trackY - dp(15) + artSize);
+            if (mAlbumArtShader == null) {
+                android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(
+                        mAlbumArtBitmap, Math.max(1, Math.round(artSize)), Math.max(1, Math.round(artSize)), true);
+                mAlbumArtShader = new android.graphics.BitmapShader(
+                        scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            }
+            mAccentPaint.setShader(mAlbumArtShader);
+            canvas.save();
+            canvas.translate(artRect.left, artRect.top);
+            canvas.drawRoundRect(0, 0, artSize, artSize, dp(6), dp(6), mAccentPaint);
+            canvas.restore();
+            mAccentPaint.setShader(null);
+            textLeft = artRect.right + dp(8);
+        }
+
+        mRectTrackJump.set(padding, trackY - dp(14), width - padding, trackY + dp(8));
         mTextPaint.setTextAlign(Paint.Align.LEFT);
         if (!TextUtils.isEmpty(mCachedTrackTitle)) {
             mTextPaint.setColor(lightSurface ? 0xFF0B57D0 : 0xFF00E5FF);
             mTextPaint.setTextSize(sp(11f));
             mTextPaint.setFakeBoldText(true);
-            if (mCachedEllipsizedTrack == null) {
-                mTrackPaint.set(mTextPaint);
-                mCachedEllipsizedTrack = TextUtils.ellipsize(
-                        "🎵 " + mCachedTrackTitle, mTrackPaint, width - padding * 2, TextUtils.TruncateAt.END).toString();
+            mTrackPaint.set(mTextPaint);
+            String clippedTrack = TextUtils.ellipsize(
+                    "🎵 " + mCachedTrackTitle, mTrackPaint,
+                    Math.max(10f, width - textLeft - padding), TextUtils.TruncateAt.END).toString();
+            canvas.drawText(clippedTrack, textLeft, trackY, mTextPaint);
+            if (mMediaDurationMs > 0) {
+                float frac = Math.min(1f, Math.max(0f, mMediaPositionMs / (float) mMediaDurationMs));
+                float barTop = trackY + dp(5);
+                float barRight = width - padding;
+                mAccentPaint.setColor(tileBg);
+                canvas.drawRoundRect(textLeft, barTop, barRight, barTop + dp(2.5f), dp(1.5f), dp(1.5f), mAccentPaint);
+                mAccentPaint.setColor(lightSurface ? 0xFF0B57D0 : 0xFF00E5FF);
+                canvas.drawRoundRect(textLeft, barTop,
+                        textLeft + (barRight - textLeft) * frac, barTop + dp(2.5f), dp(1.5f), dp(1.5f), mAccentPaint);
             }
-            canvas.drawText(mCachedEllipsizedTrack, padding, trackY, mTextPaint);
         } else {
             mTextPaint.setColor(mIsPlayingMedia ? (lightSurface ? 0xFF0B57D0 : 0xFF00E5FF) : fgSub);
             mTextPaint.setTextSize(sp(10.5f));
-            canvas.drawText(mIsPlayingMedia ? "🎵 Audio playing" : "🎧 Media idle", padding, trackY, mTextPaint);
+            canvas.drawText(mIsPlayingMedia ? "🎵 Audio playing" : "🎧 Media idle", textLeft, trackY, mTextPaint);
         }
 
-        float mediaTop = padding + dp(62);
+        float mediaTop = nextY;
         float btnH = dp(32);
         mRectPrev.set(padding, mediaTop, padding + dp(38), mediaTop + btnH);
         drawPillButton(canvas, mRectPrev, "⏮", tileBg, fgPrimary, sp(14f));
@@ -1068,6 +1254,26 @@ public class DynamicIslandView extends View implements Insettable {
             case MotionEvent.ACTION_UP:
                 removeCallbacks(mLongClickRunnable);
                 if (!mIsLongClickTriggered && !mIsSwipeHandled) {
+                    if (mCurrentState == STATE_COMPACT) {
+                        if (NotificationListener.sActiveCallPresent
+                                && NotificationListener.sActiveCallIntent != null) {
+                            playSoundEffect(SoundEffectConstants.CLICK);
+                            try {
+                                NotificationListener.sActiveCallIntent.send();
+                                return true;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (NotificationListener.sActiveTimerPresent
+                                && NotificationListener.sActiveTimerIntent != null) {
+                            playSoundEffect(SoundEffectConstants.CLICK);
+                            try {
+                                NotificationListener.sActiveTimerIntent.send();
+                                return true;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
                     if (mTickerActive && mCurrentState == STATE_COMPACT) {
                         playSoundEffect(SoundEffectConstants.CLICK);
                         openTickerTarget();
@@ -1094,6 +1300,29 @@ public class DynamicIslandView extends View implements Insettable {
         Context ctx = getContext();
         if (ctx == null) {
             return false;
+        }
+        if (mRectPeek0.contains(x, y) || mRectPeek1.contains(x, y)) {
+            int idx = mRectPeek0.contains(x, y) ? 0 : 1;
+            List<NotificationListener.NotifPeek> peeks = NotificationListener.sRecentPeeks;
+            if (peeks != null && idx < peeks.size()) {
+                NotificationListener.NotifPeek p = peeks.get(idx);
+                playSoundEffect(SoundEffectConstants.CLICK);
+                try {
+                    if (p.intent != null) {
+                        p.intent.send();
+                        collapse();
+                        return true;
+                    }
+                    Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(p.pkg);
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(launch);
+                        collapse();
+                        return true;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
         }
         if (mRectBatteryJump.contains(x, y)) {
             playSoundEffect(SoundEffectConstants.CLICK);
@@ -1210,6 +1439,22 @@ public class DynamicIslandView extends View implements Insettable {
             invalidate();
         });
         mExpandAnimator.start();
+    }
+
+    private android.graphics.drawable.Drawable getCachedAppIcon(String pkg) {
+        if (TextUtils.isEmpty(pkg) || getContext() == null) {
+            return null;
+        }
+        if (mPeekIconCache.containsKey(pkg)) {
+            return mPeekIconCache.get(pkg);
+        }
+        try {
+            android.graphics.drawable.Drawable d = getContext().getPackageManager().getApplicationIcon(pkg);
+            mPeekIconCache.put(pkg, d);
+            return d;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private float dp(float value) {

@@ -2886,10 +2886,29 @@ public class Launcher extends BaseActivity
         return new Rect(pos[0], pos[1], pos[0] + v.getWidth(), pos[1] + v.getHeight());
     }
 
+    private boolean mBypassBiometricOnce = false;
+
     public boolean startActivitySafely(View v, Intent intent, ItemInfo item) {
         if (mIsSafeModeEnabled && !Utilities.isSystemApp(this, intent)) {
             Toast.makeText(this, R.string.safemode_shortcut_error, Toast.LENGTH_SHORT).show();
             return false;
+        }
+        ComponentName targetComp = intent.getComponent();
+        if (targetComp == null && item != null) {
+            targetComp = item.getTargetComponent();
+        }
+        if (!mBypassBiometricOnce && targetComp != null
+                && com.aelauncher.app.AeSettings.isAppLocked(this, targetComp)) {
+            String appTitle = (item != null && item.title != null) ? item.title.toString() : null;
+            com.aelauncher.app.AeBiometricHelper.authenticate(this, appTitle, () -> {
+                mBypassBiometricOnce = true;
+                try {
+                    startActivitySafely(v, intent, item);
+                } finally {
+                    mBypassBiometricOnce = false;
+                }
+            });
+            return true;
         }
         // Only launch using the new animation if the shortcut has not opted out (this
         // is a

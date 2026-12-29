@@ -122,6 +122,9 @@ public class SettingsActivity extends Activity {
         private boolean mNeedsRestart = false;
         private static final int REQUEST_BACKUP_CREATE = 2001;
         private static final int REQUEST_BACKUP_OPEN = 2002;
+        private static final int REQUEST_PERM_WEATHER = 2003;
+        private static final int REQUEST_PERM_CALENDAR = 2004;
+        private static final int REQUEST_PERM_CONTACTS = 2005;
 
         private void bindAePreferences() {
             Preference.OnPreferenceChangeListener restartListener =
@@ -185,6 +188,19 @@ public class SettingsActivity extends Activity {
                     }
                 });
             }
+
+            bindOptionalPermissionSwitch(
+                    com.aelauncher.app.AeSettings.KEY_GLANCE_WEATHER,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                    REQUEST_PERM_WEATHER, true);
+            bindOptionalPermissionSwitch(
+                    com.aelauncher.app.AeSettings.KEY_GLANCE_CALENDAR,
+                    android.Manifest.permission.READ_CALENDAR,
+                    REQUEST_PERM_CALENDAR, true);
+            bindOptionalPermissionSwitch(
+                    com.aelauncher.app.AeSettings.KEY_DRAWER_CONTACTS,
+                    android.Manifest.permission.READ_CONTACTS,
+                    REQUEST_PERM_CONTACTS, false);
 
             Preference hiddenApps = findPreference(com.aelauncher.app.AeSettings.KEY_MANAGE_HIDDEN);
             if (hiddenApps != null) {
@@ -317,6 +333,57 @@ public class SettingsActivity extends Activity {
                         }
                     }
                 });
+            }
+        }
+
+        private void bindOptionalPermissionSwitch(final String key, final String permission,
+                final int requestCode, final boolean refreshGlance) {
+            Preference pref = findPreference(key);
+            if (pref == null) {
+                return;
+            }
+            pref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object newValue) {
+                    if (Boolean.TRUE.equals(newValue) && getActivity() != null
+                            && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M
+                            && getActivity().checkSelfPermission(permission)
+                                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{permission}, requestCode);
+                    }
+                    if (refreshGlance && getActivity() != null) {
+                        getActivity().getWindow().getDecorView().post(() ->
+                                com.aelauncher.app.AeGlanceWidgetProvider.refreshAll(getActivity()));
+                    }
+                    return true;
+                }
+            });
+        }
+
+        @Override
+        public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+            if (getActivity() == null || grantResults == null || grantResults.length == 0) {
+                return;
+            }
+            boolean granted = grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (requestCode == REQUEST_PERM_WEATHER || requestCode == REQUEST_PERM_CALENDAR) {
+                if (granted) {
+                    com.aelauncher.app.AeGlanceWidgetProvider.refreshAll(getActivity());
+                } else {
+                    String key = requestCode == REQUEST_PERM_WEATHER
+                            ? com.aelauncher.app.AeSettings.KEY_GLANCE_WEATHER
+                            : com.aelauncher.app.AeSettings.KEY_GLANCE_CALENDAR;
+                    Preference p = findPreference(key);
+                    if (p instanceof android.preference.SwitchPreference) {
+                        ((android.preference.SwitchPreference) p).setChecked(false);
+                    }
+                }
+            } else if (requestCode == REQUEST_PERM_CONTACTS && !granted) {
+                Preference p = findPreference(com.aelauncher.app.AeSettings.KEY_DRAWER_CONTACTS);
+                if (p instanceof android.preference.SwitchPreference) {
+                    ((android.preference.SwitchPreference) p).setChecked(false);
+                }
             }
         }
 

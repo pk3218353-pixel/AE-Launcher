@@ -41,6 +41,29 @@
             android:summary="@string/ae_glance_context_summary"
             android:defaultValue="true"
             android:persistent="true" />
+
+        <SwitchPreference
+            android:key="ae_glance_weather"
+            android:dependency="ae_glance_context"
+            android:title="@string/ae_glance_weather_title"
+            android:summary="@string/ae_glance_weather_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="ae_glance_calendar"
+            android:dependency="ae_glance_context"
+            android:title="@string/ae_glance_calendar_title"
+            android:summary="@string/ae_glance_calendar_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="ae_drawer_blur"
+            android:title="@string/ae_drawer_blur_title"
+            android:summary="@string/ae_drawer_blur_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/ae_category_grid">
@@ -100,6 +123,13 @@
             android:key="ae_auto_focus_search"
             android:title="@string/ae_auto_focus_search_title"
             android:summary="@string/ae_auto_focus_search_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="ae_drawer_contacts"
+            android:title="@string/ae_drawer_contacts_title"
+            android:summary="@string/ae_drawer_contacts_summary"
             android:defaultValue="false"
             android:persistent="true" />
     </PreferenceCategory>

@@ -104,6 +104,8 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
 
     private SpringAnimation mSearchSpring;
     private SpringAnimationHandler mSpringAnimationHandler;
+    private boolean mBlurEnabledCached = true;
+    private boolean mContentLayerActive = false;
 
     public AllAppsTransitionController(Launcher l) {
         mLauncher = l;
@@ -265,9 +267,14 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
         if (start) {
             // Initialize values that should not change until #onDragEnd
             mStatusBarHeight = mLauncher.getDragLayer().getInsets().top;
+            mBlurEnabledCached = com.aelauncher.app.AeSettings.isDrawerBlurEnabled(mLauncher);
             mHotseat.setVisibility(View.VISIBLE);
             mHotseatBackgroundColor = mHotseat.getBackgroundDrawableColor();
             mHotseat.setBackgroundTransparent(true /* transparent */);
+            if (!mContentLayerActive && mAppsView != null && mAppsView.getContentView() != null) {
+                mAppsView.getContentView().setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                mContentLayerActive = true;
+            }
             if (!mLauncher.isAllAppsVisible()) {
                 mLauncher.tryAndUpdatePredictedApps();
                 mAppsView.setVisibility(View.VISIBLE);
@@ -302,9 +309,13 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
         // gradient
         if (mGradientView == null) {
             mGradientView = (GradientView) mLauncher.findViewById(R.id.gradient_bg);
-            mGradientView.setVisibility(View.VISIBLE);
         }
-        mGradientView.setProgress(progress);
+        if (mGradientView != null) {
+            if (mGradientView.getVisibility() != View.VISIBLE) {
+                mGradientView.setVisibility(View.VISIBLE);
+            }
+            mGradientView.setProgress(progress);
+        }
     }
 
     /**
@@ -320,19 +331,25 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
         float workspaceAlpha = mWorkspaceAccelnterpolator.getInterpolation(workspaceHotseatAlpha);
         float hotseatAlpha = mHotseatAccelInterpolator.getInterpolation(workspaceHotseatAlpha);
 
-        int color = (Integer) mEvaluator.evaluate(mDecelInterpolator.getInterpolation(alpha),
-                mHotseatBackgroundColor, mAllAppsBackgroundColor);
-        int bgAlpha = Color.alpha((int) mEvaluator.evaluate(alpha,
-                mHotseatBackgroundColor, mAllAppsBackgroundColor));
-
         if (FeatureFlags.LAUNCHER3_GRADIENT_ALL_APPS) {
             updateAllAppsBg(alpha);
         } else {
+            int color = (Integer) mEvaluator.evaluate(mDecelInterpolator.getInterpolation(alpha),
+                    mHotseatBackgroundColor, mAllAppsBackgroundColor);
+            int bgAlpha = Color.alpha((int) mEvaluator.evaluate(alpha,
+                    mHotseatBackgroundColor, mAllAppsBackgroundColor));
             mAppsView.setRevealDrawableColor(ColorUtils.setAlphaComponent(color, bgAlpha));
         }
 
         mAppsView.getContentView().setAlpha(alpha);
         mAppsView.setTranslationY(shiftCurrent);
+        if (alpha >= 0.2f) {
+            com.aelauncher.app.AeBlurHelper.setBlur(
+                    mWorkspace, com.aelauncher.app.AeBlurHelper.DRAWER_MAX_BLUR_DP,
+                    mBlurEnabledCached);
+        } else {
+            com.aelauncher.app.AeBlurHelper.clearBlur(mWorkspace);
+        }
 
         if (!mLauncher.getDeviceProfile().isVerticalBarLayout()) {
             mWorkspace.setHotseatTranslationAndAlpha(Workspace.Direction.Y, -mShiftRange + shiftCurrent,
@@ -501,6 +518,10 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
 
     public void finishPullUp() {
         mHotseat.setVisibility(View.INVISIBLE);
+        if (mContentLayerActive && mAppsView != null && mAppsView.getContentView() != null) {
+            mAppsView.getContentView().setLayerType(View.LAYER_TYPE_NONE, null);
+            mContentLayerActive = false;
+        }
         if (hasSpringAnimationHandler()) {
             mSpringAnimationHandler.remove(mSearchSpring);
             mSpringAnimationHandler.reset();
@@ -512,6 +533,11 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
         mAppsView.setVisibility(View.INVISIBLE);
         mHotseat.setBackgroundTransparent(false /* transparent */);
         mHotseat.setVisibility(View.VISIBLE);
+        if (mContentLayerActive && mAppsView != null && mAppsView.getContentView() != null) {
+            mAppsView.getContentView().setLayerType(View.LAYER_TYPE_NONE, null);
+            mContentLayerActive = false;
+        }
+        com.aelauncher.app.AeBlurHelper.clearBlur(mWorkspace);
         mAppsView.reset();
         if (hasSpringAnimationHandler()) {
             mSpringAnimationHandler.reset();
@@ -549,6 +575,11 @@ public class AllAppsTransitionController implements TouchController, SwipeDetect
         mAppsView.getSearchUiManager().addOnScrollRangeChangeListener(this);
         mSpringAnimationHandler = mAppsView.getSpringAnimationHandler();
         mSearchSpring = mAppsView.getSearchUiManager().getSpringForFling();
+        if (mGradientView == null) {
+            mGradientView = (GradientView) mLauncher.findViewById(R.id.gradient_bg);
+        }
+        // Pre-warm blur preference and avoid lazy first-frame lookup.
+        mBlurEnabledCached = com.aelauncher.app.AeSettings.isDrawerBlurEnabled(mLauncher);
     }
 
     private boolean hasSpringAnimationHandler() {

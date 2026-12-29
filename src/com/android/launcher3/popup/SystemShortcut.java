@@ -95,4 +95,25 @@ public abstract class SystemShortcut extends ItemInfo {
             };
         }
     }
+
+    public static class AeEdit extends SystemShortcut {
+        public AeEdit() {
+            super(android.R.drawable.ic_menu_edit, R.string.ae_edit_app_title);
+        }
+
+        @Override
+        public View.OnClickListener getOnClickListener(final Launcher launcher,
+                final ItemInfo itemInfo) {
+            if (itemInfo == null || itemInfo.getTargetComponent() == null) {
+                return null;
+            }
+            return new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    AbstractFloatingView.closeAllOpenViews(launcher);
+                    com.aelauncher.app.AeAppEditDialog.show(launcher, itemInfo);
+                }
+            };
+        }
+    }
 }

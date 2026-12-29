@@ -36,6 +36,18 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    signingConfigs {
+        release {
+            def storePath = System.getenv('AE_KEYSTORE_PATH')
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword System.getenv('AE_KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('AE_KEY_ALIAS') ?: ''
+                keyPassword System.getenv('AE_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
@@ -46,6 +58,9 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard.flags'
+            if (System.getenv('AE_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

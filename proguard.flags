@@ -102,3 +102,22 @@
 -keep interface com.android.launcher3.model.nano.LauncherDumpProto.** {
   *;
 }
+
+-keep class com.aelauncher.app.** {
+  *;
+}
+
+-keep class * extends android.appwidget.AppWidgetProvider {
+  public <init>(...);
+  *;
+}
+
+-keep class * extends android.accessibilityservice.AccessibilityService {
+  public <init>(...);
+  *;
+}
+
+-keep class * extends android.service.notification.NotificationListenerService {
+  public <init>(...);
+  *;
+}

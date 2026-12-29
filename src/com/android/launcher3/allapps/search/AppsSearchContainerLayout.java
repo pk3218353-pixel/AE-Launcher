@@ -64,6 +64,10 @@ public class AppsSearchContainerLayout extends FrameLayout
     private View mSearchPill;
     private ImageView mSearchIcon;
     private ImageView mClearButton;
+    private View mQuickPanel;
+    private android.widget.TextView mMathResultView;
+    private android.widget.LinearLayout mContactsRow;
+    private String mCurrentQuery = "";
     private AlphabeticalAppsList mApps;
     private AllAppsRecyclerView mAppsRecyclerView;
     private AllAppsGridAdapter mAdapter;
@@ -103,8 +107,27 @@ public class AppsSearchContainerLayout extends FrameLayout
         mSearchPill = findViewById(R.id.search_pill);
         mSearchIcon = findViewById(R.id.search_icon);
         mClearButton = findViewById(R.id.search_clear_btn);
+        mQuickPanel = findViewById(R.id.ae_quick_search_panel);
+        mMathResultView = findViewById(R.id.ae_quick_math_result);
+        mContactsRow = findViewById(R.id.ae_quick_contacts_row);
         mDivider = findViewById(R.id.search_divider);
         mElevationController = new HeaderElevationController(mDivider);
+
+        View chipWeb = findViewById(R.id.ae_chip_web);
+        if (chipWeb != null) {
+            chipWeb.setOnClickListener(v ->
+                    com.aelauncher.app.AeQuickSearchHelper.openWebSearch(getContext(), mCurrentQuery));
+        }
+        View chipPlay = findViewById(R.id.ae_chip_play);
+        if (chipPlay != null) {
+            chipPlay.setOnClickListener(v ->
+                    com.aelauncher.app.AeQuickSearchHelper.openPlayStoreSearch(getContext(), mCurrentQuery));
+        }
+        View chipYt = findViewById(R.id.ae_chip_youtube);
+        if (chipYt != null) {
+            chipYt.setOnClickListener(v ->
+                    com.aelauncher.app.AeQuickSearchHelper.openYouTubeSearch(getContext(), mCurrentQuery));
+        }
 
         boolean dark = AeSettings.isDarkMode(getContext());
         if (mSearchPill != null) {
@@ -134,12 +157,60 @@ public class AppsSearchContainerLayout extends FrameLayout
 
             @Override
             public void afterTextChanged(Editable s) {
+                String q = s != null ? s.toString().trim() : "";
+                mCurrentQuery = q;
                 if (mClearButton != null) {
-                    mClearButton.setVisibility(
-                            s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                    mClearButton.setVisibility(q.length() > 0 ? View.VISIBLE : View.GONE);
                 }
+                updateQuickSearchPanel(q);
             }
         });
+    }
+
+    private void updateQuickSearchPanel(String query) {
+        if (mQuickPanel == null) {
+            return;
+        }
+        if (query.isEmpty()) {
+            mQuickPanel.setVisibility(View.GONE);
+            if (mMathResultView != null) mMathResultView.setVisibility(View.GONE);
+            if (mContactsRow != null) mContactsRow.removeAllViews();
+            requestLayout();
+            return;
+        }
+        mQuickPanel.setVisibility(View.VISIBLE);
+        if (mMathResultView != null) {
+            String math = com.aelauncher.app.AeQuickSearchHelper.evaluateMathOrUnit(query);
+            if (math != null) {
+                mMathResultView.setText(math);
+                mMathResultView.setVisibility(View.VISIBLE);
+            } else {
+                mMathResultView.setVisibility(View.GONE);
+            }
+        }
+        if (mContactsRow != null) {
+            mContactsRow.removeAllViews();
+            java.util.List<com.aelauncher.app.AeQuickSearchHelper.ContactResult> contacts =
+                    com.aelauncher.app.AeQuickSearchHelper.queryContacts(getContext(), query, 3);
+            float d = getResources().getDisplayMetrics().density;
+            for (final com.aelauncher.app.AeQuickSearchHelper.ContactResult c : contacts) {
+                android.widget.TextView chip = new android.widget.TextView(getContext());
+                chip.setText("👤 " + c.name);
+                chip.setTextSize(12.5f);
+                chip.setSingleLine(true);
+                chip.setBackgroundResource(R.drawable.bg_search_chip);
+                chip.setTextColor(AeSettings.isDarkMode(getContext()) ? 0xFFFFFFFF : 0xFF202124);
+                chip.setPadding(Math.round(12 * d), 0, Math.round(12 * d), 0);
+                chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(34 * d));
+                lp.setMarginEnd(Math.round(8 * d));
+                chip.setOnClickListener(v ->
+                        com.aelauncher.app.AeQuickSearchHelper.openContact(getContext(), c));
+                mContactsRow.addView(chip, lp);
+            }
+        }
+        requestLayout();
     }
 
     private int getEffectiveTopInset() {
@@ -157,7 +228,15 @@ public class AppsSearchContainerLayout extends FrameLayout
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (!mLauncher.getDeviceProfile().isVerticalBarLayout()) {
-            getLayoutParams().height = getEffectiveTopInset() + mMinHeight;
+            int extra = 0;
+            if (mQuickPanel != null && mQuickPanel.getVisibility() == View.VISIBLE) {
+                float d = getResources().getDisplayMetrics().density;
+                extra = Math.round(44 * d);
+                if (mMathResultView != null && mMathResultView.getVisibility() == View.VISIBLE) {
+                    extra += Math.round(42 * d);
+                }
+            }
+            getLayoutParams().height = getEffectiveTopInset() + mMinHeight + extra;
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }

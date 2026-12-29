@@ -70,6 +70,92 @@ public class NotificationListener extends NotificationListenerService {
     public static volatile String sLatestTickerPkg = null;
     public static volatile android.app.PendingIntent sLatestTickerIntent = null;
 
+    // Live Call & Timer/Stopwatch state for Dynamic Island
+    public static volatile boolean sActiveCallPresent = false;
+    public static volatile long sActiveCallBaseMs = 0L;
+    public static volatile String sActiveCallLabel = null;
+    public static volatile android.app.PendingIntent sActiveCallIntent = null;
+
+    public static volatile boolean sActiveTimerPresent = false;
+    public static volatile long sActiveTimerBaseMs = 0L;
+    public static volatile boolean sActiveTimerCountDown = false;
+    public static volatile String sActiveTimerLabel = null;
+    public static volatile android.app.PendingIntent sActiveTimerIntent = null;
+
+    public static final class NotifPeek {
+        public final String pkg;
+        public final String title;
+        public final String text;
+        public final android.app.PendingIntent intent;
+
+        public NotifPeek(String pkg, String title, String text, android.app.PendingIntent intent) {
+            this.pkg = pkg;
+            this.title = title;
+            this.text = text;
+            this.intent = intent;
+        }
+    }
+
+    public static volatile List<NotifPeek> sRecentPeeks = Collections.emptyList();
+
+    public void refreshIslandExtras() {
+        if (!sIsConnected) {
+            sActiveCallPresent = false;
+            sActiveTimerPresent = false;
+            sRecentPeeks = Collections.emptyList();
+            return;
+        }
+        try {
+            StatusBarNotification[] all = getActiveNotifications();
+            boolean callFound = false;
+            boolean timerFound = false;
+            List<NotifPeek> peeks = new ArrayList<>(2);
+            if (all != null) {
+                Arrays.sort(all, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
+                for (StatusBarNotification sbn : all) {
+                    if (sbn == null) continue;
+                    Notification n = sbn.getNotification();
+                    if (n == null || n.extras == null) continue;
+                    CharSequence titleCs = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+                    CharSequence textCs = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+                    String title = titleCs != null ? titleCs.toString().trim() : "";
+                    String text = textCs != null ? textCs.toString().trim() : "";
+                    String pkg = sbn.getPackageName() != null ? sbn.getPackageName() : "";
+                    boolean usesChrono = n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false);
+                    boolean countDown = n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false);
+                    String cat = n.category != null ? n.category : "";
+
+                    if (!callFound && sbn.isOngoing()
+                            && (Notification.CATEGORY_CALL.equals(cat)
+                            || (usesChrono && pkg.contains("dialer")))) {
+                        callFound = true;
+                        sActiveCallBaseMs = n.when > 0 ? n.when : sbn.getPostTime();
+                        sActiveCallLabel = !TextUtils.isEmpty(title) ? title : "Call";
+                        sActiveCallIntent = n.contentIntent;
+                    } else if (!timerFound && sbn.isOngoing() && usesChrono
+                            && (pkg.contains("deskclock") || pkg.contains("clock")
+                            || Notification.CATEGORY_ALARM.equals(cat)
+                            || Notification.CATEGORY_PROGRESS.equals(cat))) {
+                        timerFound = true;
+                        sActiveTimerBaseMs = n.when > 0 ? n.when : sbn.getPostTime();
+                        sActiveTimerCountDown = countDown;
+                        sActiveTimerLabel = !TextUtils.isEmpty(title) ? title : (countDown ? "Timer" : "Stopwatch");
+                        sActiveTimerIntent = n.contentIntent;
+                    } else if (!sbn.isOngoing()
+                            && (n.flags & Notification.FLAG_GROUP_SUMMARY) == 0
+                            && peeks.size() < 2
+                            && (!TextUtils.isEmpty(title) || !TextUtils.isEmpty(text))) {
+                        peeks.add(new NotifPeek(pkg, title, text, n.contentIntent));
+                    }
+                }
+            }
+            sActiveCallPresent = callFound;
+            sActiveTimerPresent = timerFound;
+            sRecentPeeks = peeks;
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void addNotificationUpdateCallback(Runnable callback) {
         if (callback != null && !sUpdateCallbacks.contains(callback)) {
             sUpdateCallbacks.add(callback);
@@ -210,6 +296,7 @@ public class NotificationListener extends NotificationListenerService {
     public void onListenerConnected() {
         super.onListenerConnected();
         sIsConnected = true;
+        refreshIslandExtras();
         onNotificationFullRefresh();
     }
 
@@ -245,6 +332,7 @@ public class NotificationListener extends NotificationListenerService {
             } catch (Throwable ignored) {
             }
         }
+        refreshIslandExtras();
         mWorkerHandler.obtainMessage(MSG_NOTIFICATION_POSTED, new NotificationPostedMsg(sbn))
                 .sendToTarget();
     }
@@ -267,6 +355,7 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(final StatusBarNotification sbn) {
         super.onNotificationRemoved(sbn);
+        refreshIslandExtras();
         Pair<PackageUserKey, NotificationKeyData> packageUserKeyAndNotificationKey
                 = new Pair<>(PackageUserKey.fromNotification(sbn),
                         NotificationKeyData.fromNotification(sbn));

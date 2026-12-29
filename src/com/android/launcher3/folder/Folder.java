@@ -633,6 +633,10 @@ public class Folder extends AbstractFloatingView implements DragSource, View.OnC
         anim.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationStart(Animator animation) {
+                com.aelauncher.app.AeBlurHelper.setBlur(
+                        mLauncher.getWorkspace(), com.aelauncher.app.AeBlurHelper.FOLDER_BLUR_DP);
+                com.aelauncher.app.AeBlurHelper.setBlur(
+                        mLauncher.getHotseat(), com.aelauncher.app.AeBlurHelper.FOLDER_BLUR_DP);
                 if (FeatureFlags.LAUNCHER3_NEW_FOLDER_ANIMATION) {
                     mFolderIcon.setBackgroundVisible(false);
                     mFolderIcon.drawLeaveBehindIfExists();
@@ -781,6 +785,8 @@ public class Folder extends AbstractFloatingView implements DragSource, View.OnC
     }
 
     private void closeComplete(boolean wasAnimated) {
+        com.aelauncher.app.AeBlurHelper.clearBlur(mLauncher.getWorkspace());
+        com.aelauncher.app.AeBlurHelper.clearBlur(mLauncher.getHotseat());
         // TODO: Clear all active animations.
         DragLayer parent = (DragLayer) getParent();
         if (parent != null) {

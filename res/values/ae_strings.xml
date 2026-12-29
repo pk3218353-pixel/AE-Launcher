@@ -114,4 +114,18 @@
     <string name="ae_backup_layout_summary">Export AE settings and home shortcuts to a local JSON file</string>
     <string name="ae_restore_layout_title">Restore layout &amp; settings</string>
     <string name="ae_restore_layout_summary">Import settings and home shortcuts from a backup JSON file</string>
+    <string name="ae_drawer_blur_title">Blur behind drawer &amp; folders</string>
+    <string name="ae_drawer_blur_summary">Subtle frosted blur on Android 12+ when opening the app drawer or folders</string>
+    <string name="ae_edit_app_title">Edit</string>
+    <string name="ae_edit_app_hint">Custom app name (leave blank for default)</string>
+    <string name="ae_edit_app_hide">Hide from app drawer</string>
+    <string name="ae_edit_app_lock">Lock app with biometrics / PIN</string>
+    <string name="ae_biometric_title">Unlock app</string>
+    <string name="ae_biometric_subtitle">Verify your identity to continue</string>
+    <string name="ae_glance_weather_title">Glance weather (Open-Meteo)</string>
+    <string name="ae_glance_weather_summary">Optional free weather via location — no API key required</string>
+    <string name="ae_glance_calendar_title">Glance next calendar event</string>
+    <string name="ae_glance_calendar_summary">Show your next upcoming event in the Date Glance widget</string>
+    <string name="ae_drawer_contacts_title">Search contacts in drawer</string>
+    <string name="ae_drawer_contacts_summary">Match local contacts when typing in the app drawer search bar</string>
 </resources>
