@@ -7,7 +7,9 @@
 [![Android CI](https://github.com/pk3218353-pixel/AE-Launcher/actions/workflows/android.yml/badge.svg)](https://github.com/pk3218353-pixel/AE-Launcher/actions/workflows/android.yml)
 ![API](https://img.shields.io/badge/Android-API%2021%E2%80%9334-3DDC84?logo=android&logoColor=white)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
-![Release APK](https://img.shields.io/badge/R8%20Release-1.75%20MB-00B0FF)
+![Release APK](https://img.shields.io/badge/R8%20Release-1.81%20MB-00B0FF)
+
+**[⬇️ Download Signed Release APK (`v1.0.0` · 1.81 MB)](https://github.com/pk3218353-pixel/AE-Launcher/raw/main/releases/AE-Launcher-v1.0.0.apk)**
 
 Built directly on **AOSP Launcher3** (`oreo-mr1-release`, Apache 2.0) and modernized to **`compileSdk 34` / `targetSdk 34`** — zero third-party launcher forks, ads, analytics, or proprietary libraries.
 
@@ -86,7 +88,7 @@ Requires **JDK 17**, **Android SDK (API 34)**, and **Gradle 8.9** (see [`.github
 # Debug APK (applicationId: com.aelauncher.app.debug)
 gradle assembleAospDebug
 
-# Shrunk & resource-optimized R8 Release APK (~1.75 MB)
+# Shrunk & resource-optimized R8 Release APK (~1.81 MB)
 gradle assembleAospRelease
 ```
 
