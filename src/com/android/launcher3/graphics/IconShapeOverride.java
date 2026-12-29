@@ -30,7 +30,7 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.Preference.OnPreferenceChangeListener;
 import android.provider.Settings;
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -201,10 +201,21 @@ public class IconShapeOverride {
                     .addCategory(Intent.CATEGORY_HOME)
                     .setPackage(mContext.getPackageName())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            int piFlags = PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                piFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
             PendingIntent pi = PendingIntent.getActivity(mContext, RESTART_REQUEST_CODE,
-                    homeIntent, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT);
-            mContext.getSystemService(AlarmManager.class).setExact(
-                    AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 50, pi);
+                    homeIntent, piFlags);
+            AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
+            if (alarmManager != null) {
+                long triggerAt = SystemClock.elapsedRealtime() + 50;
+                try {
+                    alarmManager.setExact(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
+                } catch (SecurityException e) {
+                    alarmManager.set(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
+                }
+            }
 
             // Kill process
             android.os.Process.killProcess(android.os.Process.myPid());

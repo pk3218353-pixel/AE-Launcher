@@ -56,7 +56,8 @@ import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
-import android.support.annotation.Nullable;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import android.text.Selection;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
@@ -138,7 +139,6 @@ import com.android.launcher3.widget.WidgetAddFlowHandler;
 import com.android.launcher3.widget.WidgetHostViewLoader;
 import com.android.launcher3.widget.WidgetsContainerView;
 
-
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -157,9 +157,9 @@ import static com.android.launcher3.util.RunnableWithId.RUNNABLE_ID_BIND_WIDGETS
  */
 public class Launcher extends BaseActivity
         implements LauncherExterns, View.OnClickListener, OnLongClickListener,
-                   LauncherModel.Callbacks, View.OnTouchListener, LauncherProviderChangeListener,
-                   AccessibilityManager.AccessibilityStateChangeListener,
-                   WallpaperColorInfo.OnThemeChangeListener {
+        LauncherModel.Callbacks, View.OnTouchListener, LauncherProviderChangeListener,
+        AccessibilityManager.AccessibilityStateChangeListener,
+        WallpaperColorInfo.OnThemeChangeListener {
     public static final String TAG = "Launcher";
     static final boolean LOGD = false;
 
@@ -182,19 +182,17 @@ public class Launcher extends BaseActivity
     private static final float BOUNCE_ANIMATION_TENSION = 1.3f;
 
     /**
-     * IntentStarter uses request codes starting with this. This must be greater than all activity
+     * IntentStarter uses request codes starting with this. This must be greater
+     * than all activity
      * request codes used internally.
      */
     protected static final int REQUEST_LAST = 100;
 
-    private static final int SOFT_INPUT_MODE_DEFAULT =
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN;
-    private static final int SOFT_INPUT_MODE_ALL_APPS =
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+    private static final int SOFT_INPUT_MODE_DEFAULT = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN;
+    private static final int SOFT_INPUT_MODE_ALL_APPS = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
     // The Intent extra that defines whether to ignore the launch animation
-    static final String INTENT_EXTRA_IGNORE_LAUNCH_ANIMATION =
-            "com.android.launcher3.intent.extra.shortcut.INGORE_LAUNCH_ANIMATION";
+    static final String INTENT_EXTRA_IGNORE_LAUNCH_ANIMATION = "com.android.launcher3.intent.extra.shortcut.INGORE_LAUNCH_ANIMATION";
 
     // Type: int
     private static final String RUNTIME_STATE_CURRENT_SCREEN = "launcher.current_screen";
@@ -208,27 +206,35 @@ public class Launcher extends BaseActivity
     static final String APPS_VIEW_SHOWN = "launcher.apps_view_shown";
 
     /** The different states that Launcher can be in. */
-    enum State { NONE, WORKSPACE, WORKSPACE_SPRING_LOADED, APPS, APPS_SPRING_LOADED,
-        WIDGETS, WIDGETS_SPRING_LOADED }
+    enum State {
+        NONE, WORKSPACE, WORKSPACE_SPRING_LOADED, APPS, APPS_SPRING_LOADED,
+        WIDGETS, WIDGETS_SPRING_LOADED
+    }
 
-    @Thunk State mState = State.WORKSPACE;
-    @Thunk LauncherStateTransitionAnimation mStateTransitionAnimation;
+    @Thunk
+    State mState = State.WORKSPACE;
+    @Thunk
+    LauncherStateTransitionAnimation mStateTransitionAnimation;
 
     private boolean mIsSafeModeEnabled;
 
     public static final int EXIT_SPRINGLOADED_MODE_SHORT_TIMEOUT = 500;
     private static final int ON_ACTIVITY_RESULT_ANIMATION_DELAY = 500;
 
-    // How long to wait before the new-shortcut animation automatically pans the workspace
+    // How long to wait before the new-shortcut animation automatically pans the
+    // workspace
     private static final int NEW_APPS_PAGE_MOVE_DELAY = 500;
     private static final int NEW_APPS_ANIMATION_INACTIVE_TIMEOUT_SECONDS = 5;
-    @Thunk static final int NEW_APPS_ANIMATION_DELAY = 500;
+    @Thunk
+    static final int NEW_APPS_ANIMATION_DELAY = 500;
 
     private final ExtractedColors mExtractedColors = new ExtractedColors();
 
-    @Thunk Workspace mWorkspace;
+    @Thunk
+    Workspace mWorkspace;
     private View mLauncherView;
-    @Thunk DragLayer mDragLayer;
+    @Thunk
+    DragLayer mDragLayer;
     private DragController mDragController;
 
     public View mWeightWatcher;
@@ -238,7 +244,8 @@ public class Launcher extends BaseActivity
 
     private final int[] mTmpAddItemCellCoordinates = new int[2];
 
-    @Thunk Hotseat mHotseat;
+    @Thunk
+    Hotseat mHotseat;
     private ViewGroup mOverviewPanel;
 
     private View mAllAppsButton;
@@ -247,24 +254,31 @@ public class Launcher extends BaseActivity
     private DropTargetBar mDropTargetBar;
 
     // Main container view for the all apps screen.
-    @Thunk AllAppsContainerView mAppsView;
+    @Thunk
+    AllAppsContainerView mAppsView;
     AllAppsTransitionController mAllAppsController;
 
     // Main container view and the model for the widget tray screen.
-    @Thunk WidgetsContainerView mWidgetsView;
+    @Thunk
+    WidgetsContainerView mWidgetsView;
 
-    // We need to store the orientation Launcher was created with, due to a bug (b/64916689)
+    // We need to store the orientation Launcher was created with, due to a bug
+    // (b/64916689)
     // that results in widgets being inflated in the wrong orientation.
     private int mOrientation;
 
-    // We set the state in both onCreate and then onNewIntent in some cases, which causes both
-    // scroll issues (because the workspace may not have been measured yet) and extra work.
-    // Instead, just save the state that we need to restore Launcher to, and commit it in onResume.
+    // We set the state in both onCreate and then onNewIntent in some cases, which
+    // causes both
+    // scroll issues (because the workspace may not have been measured yet) and
+    // extra work.
+    // Instead, just save the state that we need to restore Launcher to, and commit
+    // it in onResume.
     private State mOnResumeState = State.NONE;
 
     private SpannableStringBuilder mDefaultKeySsb = null;
 
-    @Thunk boolean mWorkspaceLoading = true;
+    @Thunk
+    boolean mWorkspaceLoading = true;
 
     private boolean mPaused = true;
     private boolean mOnResumeNeedsLoad;
@@ -285,25 +299,29 @@ public class Launcher extends BaseActivity
 
     private PopupDataProvider mPopupDataProvider;
 
-    // Determines how long to wait after a rotation before restoring the screen orientation to
+    // Determines how long to wait after a rotation before restoring the screen
+    // orientation to
     // match the sensor state.
     private static final int RESTORE_SCREEN_ORIENTATION_DELAY = 500;
 
     private final ArrayList<Integer> mSynchronouslyBoundPages = new ArrayList<>();
 
-    // We only want to get the SharedPreferences once since it does an FS stat each time we get
+    // We only want to get the SharedPreferences once since it does an FS stat each
+    // time we get
     // it from the context.
     private SharedPreferences mSharedPrefs;
 
     private boolean mMoveToDefaultScreenFromNewIntent;
 
-    // This is set to the view that launched the activity that navigated the user away from
-    // launcher. Since there is no callback for when the activity has finished launching, enable
-    // the press state and keep this reference to reset the press state when we return to launcher.
+    // This is set to the view that launched the activity that navigated the user
+    // away from
+    // launcher. Since there is no callback for when the activity has finished
+    // launching, enable
+    // the press state and keep this reference to reset the press state when we
+    // return to launcher.
     private BubbleTextView mWaitingForResume;
 
-    protected static final HashMap<String, CustomAppWidget> sCustomAppWidgets =
-        new HashMap<>();
+    protected static final HashMap<String, CustomAppWidget> sCustomAppWidgets = new HashMap<>();
 
     static {
         if (TestingUtils.ENABLE_CUSTOM_WIDGET_TEST) {
@@ -311,12 +329,14 @@ public class Launcher extends BaseActivity
         }
     }
 
-    // Exiting spring loaded mode happens with a delay. This runnable object triggers the
+    // Exiting spring loaded mode happens with a delay. This runnable object
+    // triggers the
     // state transition. If another state transition happened during this delay,
     // simply unregister this runnable.
     private Runnable mExitSpringLoadedModeRunnable;
 
-    @Thunk final Runnable mBuildLayersRunnable = new Runnable() {
+    @Thunk
+    final Runnable mBuildLayersRunnable = new Runnable() {
         public void run() {
             if (mWorkspace != null) {
                 mWorkspace.buildPageHardwareLayers();
@@ -327,8 +347,10 @@ public class Launcher extends BaseActivity
     // Activity result which needs to be processed after workspace has loaded.
     private ActivityResultInfo mPendingActivityResult;
     /**
-     * Holds extra information required to handle a result from an external call, like
-     * {@link #startActivityForResult(Intent, int)} or {@link #requestPermissions(String[], int)}
+     * Holds extra information required to handle a result from an external call,
+     * like
+     * {@link #startActivityForResult(Intent, int)} or
+     * {@link #requestPermissions(String[], int)}
      */
     private PendingRequestArgs mPendingRequestArgs;
 
@@ -337,7 +359,8 @@ public class Launcher extends BaseActivity
     public ViewGroupFocusHelper mFocusHandler;
     private boolean mRotationEnabled = false;
 
-    @Thunk void setOrientation() {
+    @Thunk
+    void setOrientation() {
         if (mRotationEnabled) {
             unlockScreenOrientation(true);
         } else {
@@ -354,7 +377,7 @@ public class Launcher extends BaseActivity
             StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
                     .detectDiskReads()
                     .detectDiskWrites()
-                    .detectNetwork()   // or .detectAll() for all detectable problems
+                    .detectNetwork() // or .detectAll() for all detectable problems
                     .penaltyLog()
                     .build());
             StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
@@ -372,11 +395,19 @@ public class Launcher extends BaseActivity
             mLauncherCallbacks.preOnCreate();
         }
 
+        com.android.launcher3.FastBitmapDrawable.setAppContext(this);
         WallpaperColorInfo wallpaperColorInfo = WallpaperColorInfo.getInstance(this);
+        wallpaperColorInfo.refreshThemeHints(this);
         wallpaperColorInfo.setOnThemeChangeListener(this);
         overrideTheme(wallpaperColorInfo.isDark(), wallpaperColorInfo.supportsDarkText());
 
         super.onCreate(savedInstanceState);
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
+            wlp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(wlp);
+        }
 
         LauncherAppState app = LauncherAppState.getInstance(this);
 
@@ -409,8 +440,10 @@ public class Launcher extends BaseActivity
         }
         mAppWidgetHost.startListening();
 
-        // If we are getting an onCreate, we can actually preempt onResume and unset mPaused here,
-        // this also ensures that any synchronous binding below doesn't re-trigger another
+        // If we are getting an onCreate, we can actually preempt onResume and unset
+        // mPaused here,
+        // this also ensures that any synchronous binding below doesn't re-trigger
+        // another
         // LauncherModel load.
         mPaused = false;
 
@@ -455,7 +488,8 @@ public class Launcher extends BaseActivity
         Selection.setSelection(mDefaultKeySsb, 0);
 
         mRotationEnabled = getResources().getBoolean(R.bool.allow_rotation);
-        // In case we are on a device with locked rotation, we should look at preferences to check
+        // In case we are on a device with locked rotation, we should look at
+        // preferences to check
         // if the user has specifically allowed rotation.
         if (!mRotationEnabled) {
             mRotationEnabled = Utilities.isAllowRotationPrefEnabled(getApplicationContext());
@@ -468,7 +502,8 @@ public class Launcher extends BaseActivity
             mRotationEnabled = true;
         }
 
-        // On large interfaces, or on devices that a user has specifically enabled screen rotation,
+        // On large interfaces, or on devices that a user has specifically enabled
+        // screen rotation,
         // we want the screen to auto-rotate based on the current orientation
         setOrientation();
 
@@ -478,7 +513,7 @@ public class Launcher extends BaseActivity
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_USER_PRESENT); // When the device wakes up + keyguard is gone
-        registerReceiver(mReceiver, filter);
+        ContextCompat.registerReceiver(this, mReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
         mShouldFadeInScrim = true;
 
         getSystemUiController().updateUiState(SystemUiController.UI_STATE_BASE_WINDOW,
@@ -496,7 +531,9 @@ public class Launcher extends BaseActivity
 
     protected void overrideTheme(boolean isDark, boolean supportsDarkText) {
         if (isDark) {
-            setTheme(R.style.LauncherThemeDark);
+            setTheme(com.aelauncher.app.AeSettings.isBlackTheme(this)
+                    ? R.style.LauncherThemeBlack
+                    : R.style.LauncherThemeDark);
         } else if (supportsDarkText) {
             setTheme(R.style.LauncherThemeDarkText);
         }
@@ -569,7 +606,10 @@ public class Launcher extends BaseActivity
         }
     }
 
-    /** To be overridden by subclasses to hint to Launcher that we have custom content */
+    /**
+     * To be overridden by subclasses to hint to Launcher that we have custom
+     * content
+     */
     protected boolean hasCustomContentToLeft() {
         if (mLauncherCallbacks != null) {
             return mLauncherCallbacks.hasCustomContentToLeft();
@@ -578,7 +618,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * To be overridden by subclasses to populate the custom content container and call
+     * To be overridden by subclasses to populate the custom content container and
+     * call
      * {@link #addToCustomContentPage}. This will only be invoked if
      * {@link #hasCustomContentToLeft()} is {@code true}.
      */
@@ -589,7 +630,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Invoked by subclasses to signal a change to the {@link #addToCustomContentPage} value to
+     * Invoked by subclasses to signal a change to the
+     * {@link #addToCustomContentPage} value to
      * ensure the custom content page is added or removed if necessary.
      */
     protected void invalidateHasCustomContentToLeft() {
@@ -608,7 +650,8 @@ public class Launcher extends BaseActivity
     }
 
     public boolean isDraggingEnabled() {
-        // We prevent dragging when we are loading the workspace as it is possible to pick up a view
+        // We prevent dragging when we are loading the workspace as it is possible to
+        // pick up a view
         // that is subsequently removed from the workspace in startBinding().
         return !isWorkspaceLoading();
     }
@@ -626,14 +669,17 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Returns whether we should delay spring loaded mode -- for shortcuts and widgets that have
-     * a configuration step, this allows the proper animations to run after other transitions.
+     * Returns whether we should delay spring loaded mode -- for shortcuts and
+     * widgets that have
+     * a configuration step, this allows the proper animations to run after other
+     * transitions.
      */
     private long completeAdd(
             int requestCode, Intent intent, int appWidgetId, PendingRequestArgs info) {
         long screenId = info.screenId;
         if (info.container == LauncherSettings.Favorites.CONTAINER_DESKTOP) {
-            // When the screen id represents an actual screen (as opposed to a rank) we make sure
+            // When the screen id represents an actual screen (as opposed to a rank) we make
+            // sure
             // that the drop page actually exists.
             screenId = ensurePendingDropLayoutExists(info.screenId);
         }
@@ -650,8 +696,8 @@ public class Launcher extends BaseActivity
                 break;
             case REQUEST_BIND_PENDING_APPWIDGET: {
                 int widgetId = appWidgetId;
-                LauncherAppWidgetInfo widgetInfo =
-                        completeRestoreAppWidget(widgetId, LauncherAppWidgetInfo.FLAG_UI_NOT_READY);
+                LauncherAppWidgetInfo widgetInfo = completeRestoreAppWidget(widgetId,
+                        LauncherAppWidgetInfo.FLAG_UI_NOT_READY);
                 if (widgetInfo != null) {
                     // Since the view was just bound, also launch the configure activity if needed
                     LauncherAppWidgetProviderInfo provider = mAppWidgetManager
@@ -695,9 +741,9 @@ public class Launcher extends BaseActivity
         };
 
         if (requestCode == REQUEST_BIND_APPWIDGET) {
-            // This is called only if the user did not previously have permissions to bind widgets
-            final int appWidgetId = data != null ?
-                    data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) : -1;
+            // This is called only if the user did not previously have permissions to bind
+            // widgets
+            final int appWidgetId = data != null ? data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) : -1;
             if (resultCode == RESULT_CANCELED) {
                 completeTwoStageWidgetDrop(RESULT_CANCELED, appWidgetId, requestArgs);
                 mWorkspace.removeExtraEmptyScreenDelayed(true, exitSpringLoaded,
@@ -711,7 +757,8 @@ public class Launcher extends BaseActivity
             return;
         } else if (requestCode == REQUEST_PICK_WALLPAPER) {
             if (resultCode == RESULT_OK && mWorkspace.isInOverviewMode()) {
-                // User could have free-scrolled between pages before picking a wallpaper; make sure
+                // User could have free-scrolled between pages before picking a wallpaper; make
+                // sure
                 // we move to the closest one now.
                 mWorkspace.setCurrentPage(mWorkspace.getPageNearestToCenterOfScreen());
                 showWorkspace(false);
@@ -752,11 +799,9 @@ public class Launcher extends BaseActivity
                 if (requestArgs.container == LauncherSettings.Favorites.CONTAINER_DESKTOP) {
                     // When the screen id represents an actual screen (as opposed to a rank)
                     // we make sure that the drop page actually exists.
-                    requestArgs.screenId =
-                            ensurePendingDropLayoutExists(requestArgs.screenId);
+                    requestArgs.screenId = ensurePendingDropLayoutExists(requestArgs.screenId);
                 }
-                final CellLayout dropLayout =
-                        mWorkspace.getScreenWithId(requestArgs.screenId);
+                final CellLayout dropLayout = mWorkspace.getScreenWithId(requestArgs.screenId);
 
                 dropLayout.setDropPending(true);
                 final Runnable onComplete = new Runnable() {
@@ -837,7 +882,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Check to see if a given screen id exists. If not, create it at the end, return the new id.
+     * Check to see if a given screen id exists. If not, create it at the end,
+     * return the new id.
      *
      * @param screenId the screen id to check
      * @return the new screen, or screenId if it exists
@@ -854,7 +900,8 @@ public class Launcher extends BaseActivity
         }
     }
 
-    @Thunk void completeTwoStageWidgetDrop(
+    @Thunk
+    void completeTwoStageWidgetDrop(
             final int resultCode, final int appWidgetId, final PendingRequestArgs requestArgs) {
         CellLayout cellLayout = mWorkspace.getScreenWithId(requestArgs.screenId);
         Runnable onCompleteRunnable = null;
@@ -883,7 +930,8 @@ public class Launcher extends BaseActivity
                     (DragView) mDragLayer.getAnimatedView(), onCompleteRunnable,
                     animationType, boundWidget, true);
         } else if (onCompleteRunnable != null) {
-            // The animated view may be null in the case of a rotation during widget configuration
+            // The animated view may be null in the case of a rotation during widget
+            // configuration
             onCompleteRunnable.run();
         }
     }
@@ -961,8 +1009,10 @@ public class Launcher extends BaseActivity
             showWorkspace(false);
         } else if (mOnResumeState == State.APPS) {
             boolean launchedFromApp = (mWaitingForResume != null);
-            // Don't update the predicted apps if the user is returning to launcher in the apps
-            // view after launching an app, as they may be depending on the UI to be static to
+            // Don't update the predicted apps if the user is returning to launcher in the
+            // apps
+            // view after launching an app, as they may be depending on the UI to be static
+            // to
             // switch to another app, otherwise, if it was
             showAppsView(false /* animated */, !launchedFromApp /* updatePredictedApps */);
         } else if (mOnResumeState == State.WIDGETS) {
@@ -978,9 +1028,14 @@ public class Launcher extends BaseActivity
             setWorkspaceLoading(true);
             mModel.startLoader(getCurrentWorkspaceScreen());
             mOnResumeNeedsLoad = false;
+        } else if (mWorkspaceLoading && !mModel.isLoaderRunning()) {
+            // Safety guard so a cancelled/interrupted load can never permanently lock dragging.
+            setWorkspaceLoading(false);
+        maybeAutoPlaceGlanceWidget();
         }
         if (mBindOnResumeCallbacks.size() > 0) {
-            // We might have postponed some bind calls until onResume (see waitUntilResume) --
+            // We might have postponed some bind calls until onResume (see waitUntilResume)
+            // --
             // execute them here
             long startTimeCallbacks = 0;
             if (DEBUG_RESUME_TIME) {
@@ -993,7 +1048,7 @@ public class Launcher extends BaseActivity
             mBindOnResumeCallbacks.clear();
             if (DEBUG_RESUME_TIME) {
                 Log.d(TAG, "Time spent processing callbacks in onResume: " +
-                    (System.currentTimeMillis() - startTimeCallbacks));
+                        (System.currentTimeMillis() - startTimeCallbacks));
             }
         }
         if (mOnResumeCallbacks.size() > 0) {
@@ -1003,16 +1058,20 @@ public class Launcher extends BaseActivity
             mOnResumeCallbacks.clear();
         }
 
-        // Reset the pressed state of icons that were locked in the press state while activities
+        // Reset the pressed state of icons that were locked in the press state while
+        // activities
         // were launching
         if (mWaitingForResume != null) {
             // Resets the previous workspace icon press state
             mWaitingForResume.setStayPressed(false);
         }
 
-        // It is possible that widgets can receive updates while launcher is not in the foreground.
-        // Consequently, the widgets will be inflated in the orientation of the foreground activity
-        // (framework issue). On resuming, we ensure that any widgets are inflated for the current
+        // It is possible that widgets can receive updates while launcher is not in the
+        // foreground.
+        // Consequently, the widgets will be inflated in the orientation of the
+        // foreground activity
+        // (framework issue). On resuming, we ensure that any widgets are inflated for
+        // the current
         // orientation.
         if (!isWorkspaceLoading()) {
             getWorkspace().reinflateWidgetsIfNecessary();
@@ -1022,15 +1081,21 @@ public class Launcher extends BaseActivity
             Log.d(TAG, "Time spent in onResume: " + (System.currentTimeMillis() - startTime));
         }
 
-        // We want to suppress callbacks about CustomContent being shown if we have just received
-        // onNewIntent while the user was present within launcher. In that case, we post a call
-        // to move the user to the main screen (which will occur after onResume). We don't want to
-        // have onHide (from onPause), then onShow, then onHide again, which we get if we don't
+        // We want to suppress callbacks about CustomContent being shown if we have just
+        // received
+        // onNewIntent while the user was present within launcher. In that case, we post
+        // a call
+        // to move the user to the main screen (which will occur after onResume). We
+        // don't want to
+        // have onHide (from onPause), then onShow, then onHide again, which we get if
+        // we don't
         // suppress here.
         if (mWorkspace.getCustomContentCallbacks() != null
                 && !mMoveToDefaultScreenFromNewIntent) {
-            // If we are resuming and the custom content is the current page, we call onShow().
-            // It is also possible that onShow will instead be called slightly after first layout
+            // If we are resuming and the custom content is the current page, we call
+            // onShow().
+            // It is also possible that onShow will instead be called slightly after first
+            // layout
             // if PagedView#setRestorePage was set to the custom content page in onCreate().
             if (mWorkspace.isOnOrMovingToCustomContent()) {
                 mWorkspace.getCustomContentCallbacks().onShow(true);
@@ -1053,7 +1118,126 @@ public class Launcher extends BaseActivity
         if (mLauncherCallbacks != null) {
             mLauncherCallbacks.onResume();
         }
+        applyAeStatusBarPreference();
+        com.aelauncher.app.AeGlanceWidgetProvider.refreshAll(this);
+        maybeOpenIslandCalibrator(getIntent());
+    }
 
+    private void maybeAutoPlaceGlanceWidget() {
+        android.content.SharedPreferences prefs = com.aelauncher.app.AeSettings.prefs(this);
+        if (prefs.getBoolean(com.aelauncher.app.AeGlanceWidgetProvider.PREF_AUTO_PLACED, false)) {
+            return;
+        }
+        ComponentName provider = new ComponentName(
+                this, com.aelauncher.app.AeGlanceWidgetProvider.class);
+        if (hasWidgetInDatabase(provider)) {
+            prefs.edit().putBoolean(
+                    com.aelauncher.app.AeGlanceWidgetProvider.PREF_AUTO_PLACED, true).apply();
+            return;
+        }
+        if (mWorkspace == null || mWorkspace.getChildCount() == 0) {
+            return;
+        }
+        CellLayout firstPage = (CellLayout) mWorkspace.getPageAt(0);
+        if (firstPage == null) {
+            return;
+        }
+        long screenId = mWorkspace.getScreenIdForPageIndex(0);
+        if (screenId == Workspace.EXTRA_EMPTY_SCREEN_ID) {
+            screenId = mWorkspace.commitExtraEmptyScreen();
+        }
+        if (screenId < 0) {
+            return;
+        }
+        int maxCols = Math.max(1, firstPage.getCountX());
+        int spanX = Math.min(4, maxCols);
+        int spanY = 1;
+        int[] cell = new int[2];
+        if (firstPage.isRegionVacant(0, 0, spanX, spanY)) {
+            cell[0] = 0;
+            cell[1] = 0;
+        } else if (!firstPage.findCellForSpan(cell, spanX, spanY)) {
+            spanX = Math.min(3, maxCols);
+            if (!firstPage.findCellForSpan(cell, spanX, spanY)) {
+                return;
+            }
+        }
+        LauncherAppWidgetProviderInfo info =
+                mAppWidgetManager.findProvider(provider, Process.myUserHandle());
+        if (info == null) {
+            return;
+        }
+        int widgetId = mAppWidgetHost.allocateAppWidgetId();
+        Bundle opts = new Bundle();
+        Rect size = AppWidgetResizeFrame.getWidgetSizeRanges(this, spanX, spanY, null);
+        opts.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, size.left);
+        opts.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, size.top);
+        opts.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, size.right);
+        opts.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, size.bottom);
+        if (mAppWidgetManager.bindAppWidgetIdIfAllowed(widgetId, info, opts)) {
+            LauncherAppWidgetInfo item = new LauncherAppWidgetInfo(widgetId, provider);
+            item.container = LauncherSettings.Favorites.CONTAINER_DESKTOP;
+            item.screenId = screenId;
+            item.cellX = cell[0];
+            item.cellY = cell[1];
+            item.spanX = spanX;
+            item.spanY = spanY;
+            item.minSpanX = 2;
+            item.minSpanY = 1;
+            item.user = info.getUser();
+            completeAddAppWidget(widgetId, item, null, info);
+            prefs.edit().putBoolean(
+                    com.aelauncher.app.AeGlanceWidgetProvider.PREF_AUTO_PLACED, true).apply();
+            com.aelauncher.app.AeGlanceWidgetProvider.refreshAll(this);
+        } else {
+            mAppWidgetHost.deleteAppWidgetId(widgetId);
+        }
+    }
+
+    private boolean hasWidgetInDatabase(ComponentName provider) {
+        try (android.database.Cursor c = getContentResolver().query(
+                LauncherSettings.Favorites.CONTENT_URI,
+                new String[]{LauncherSettings.Favorites._ID},
+                LauncherSettings.Favorites.APPWIDGET_PROVIDER + "=?",
+                new String[]{provider.flattenToString()},
+                null)) {
+            return c != null && c.moveToFirst();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void applyAeStatusBarPreference() {
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (com.aelauncher.app.AeSettings.isIslandHideStatusBar(this)) {
+            flags |= View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        } else {
+            flags &= ~View.SYSTEM_UI_FLAG_FULLSCREEN;
+        }
+        decor.setSystemUiVisibility(flags);
+    }
+
+    private void maybeOpenIslandCalibrator(Intent intent) {
+        if (intent != null && intent.getBooleanExtra(
+                com.aelauncher.app.AeSettings.EXTRA_OPEN_ISLAND_CALIBRATOR, false)) {
+            intent.removeExtra(com.aelauncher.app.AeSettings.EXTRA_OPEN_ISLAND_CALIBRATOR);
+            getWindow().getDecorView().postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (mWorkspace != null && !isWorkspaceLocked()) {
+                    showWorkspace(false);
+                }
+                com.aelauncher.app.DynamicIslandView island = findViewById(R.id.dynamic_island);
+                if (island != null) {
+                    island.updateDimensionsFromSettings();
+                }
+                com.aelauncher.app.DynamicIslandCustomizerDialog.show(this, null);
+            }, 150);
+        }
     }
 
     @Override
@@ -1078,14 +1262,16 @@ public class Launcher extends BaseActivity
     }
 
     public interface CustomContentCallbacks {
-        // Custom content is completely shown. {@code fromResume} indicates whether this was caused
+        // Custom content is completely shown. {@code fromResume} indicates whether this
+        // was caused
         // by a onResume or by scrolling otherwise.
         void onShow(boolean fromResume);
 
         // Custom content is completely hidden
         void onHide();
 
-        // Custom content scroll progress changed. From 0 (not showing) to 1 (fully showing).
+        // Custom content scroll progress changed. From 0 (not showing) to 1 (fully
+        // showing).
         void onScrollProgressChanged(float progress);
 
         // Indicates whether the user is allowed to scroll away from the custom content.
@@ -1112,7 +1298,9 @@ public class Launcher extends BaseActivity
 
         /**
          * Called when the launcher is ready to use the overlay
-         * @param callbacks A set of callbacks provided by Launcher in relation to the overlay
+         * 
+         * @param callbacks A set of callbacks provided by Launcher in relation to the
+         *                  overlay
          */
         void setOverlayCallbacks(LauncherOverlayCallbacks callbacks);
     }
@@ -1157,12 +1345,12 @@ public class Launcher extends BaseActivity
         if (mModel.isCurrentCallbacks(this)) {
             mModel.stopLoader();
         }
-        //TODO(hyunyoungs): stop the widgets loader when there is a rotation.
+        // TODO(hyunyoungs): stop the widgets loader when there is a rotation.
 
         return Boolean.TRUE;
     }
 
-    // We can't hide the IME if it was forced open.  So don't bother
+    // We can't hide the IME if it was forced open. So don't bother
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -1174,8 +1362,7 @@ public class Launcher extends BaseActivity
     }
 
     private boolean acceptFilter() {
-        final InputMethodManager inputManager = (InputMethodManager)
-                getSystemService(Context.INPUT_METHOD_SERVICE);
+        final InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         return !inputManager.isFullscreenMode();
     }
 
@@ -1209,7 +1396,8 @@ public class Launcher extends BaseActivity
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_MENU) {
-            // Ignore the menu key if we are currently dragging or are on the custom content screen
+            // Ignore the menu key if we are currently dragging or are on the custom content
+            // screen
             if (!isOnCustomContent() && !mDragController.isDragging()) {
                 // Close any open floating view
                 AbstractFloatingView.closeAllOpenViews(this);
@@ -1253,7 +1441,8 @@ public class Launcher extends BaseActivity
         int stateOrdinal = savedState.getInt(RUNTIME_STATE, State.WORKSPACE.ordinal());
         State[] stateValues = State.values();
         State state = (stateOrdinal >= 0 && stateOrdinal < stateValues.length)
-                ? stateValues[stateOrdinal] : State.WORKSPACE;
+                ? stateValues[stateOrdinal]
+                : State.WORKSPACE;
         if (state == State.APPS || state == State.WIDGETS) {
             mOnResumeState = state;
         }
@@ -1295,7 +1484,8 @@ public class Launcher extends BaseActivity
         mWorkspace.setHapticFeedbackEnabled(false);
         mWorkspace.setOnLongClickListener(this);
         mWorkspace.setup(mDragController);
-        // Until the workspace is bound, ensure that we keep the wallpaper offset locked to the
+        // Until the workspace is bound, ensure that we keep the wallpaper offset locked
+        // to the
         // default state, otherwise we will update to the wrong offsets in RTL
         mWorkspace.lockWallpaperToDefaultPage();
         mWorkspace.bindAndInitFirstWorkspaceScreen(null /* recycled qsb */);
@@ -1308,7 +1498,8 @@ public class Launcher extends BaseActivity
         mAppsView = (AllAppsContainerView) findViewById(R.id.apps_view);
         mWidgetsView = (WidgetsContainerView) findViewById(R.id.widgets_view);
 
-        // Setup the drag controller (drop targets have to be added in reverse order in priority)
+        // Setup the drag controller (drop targets have to be added in reverse order in
+        // priority)
         mDragController.setMoveTarget(mWorkspace);
         mDragController.addDropTarget(mWorkspace);
         mDropTargetBar.setup(mDragController);
@@ -1387,7 +1578,7 @@ public class Launcher extends BaseActivity
      * Creates a view representing a shortcut inflated from the specified resource.
      *
      * @param parent The group the shortcut belongs to.
-     * @param info The data structure describing the shortcut.
+     * @param info   The data structure describing the shortcut.
      *
      * @return A View inflated from layoutResId.
      */
@@ -1424,7 +1615,8 @@ public class Launcher extends BaseActivity
         if (info == null) {
             // Legacy shortcuts are only supported for primary profile.
             info = Process.myUserHandle().equals(args.user)
-                    ? InstallShortcutReceiver.fromShortcutIntent(this, data) : null;
+                    ? InstallShortcutReceiver.fromShortcutIntent(this, data)
+                    : null;
 
             if (info == null) {
                 Log.e(TAG, "Unable to parse a valid custom shortcut result");
@@ -1441,7 +1633,8 @@ public class Launcher extends BaseActivity
             // Adding a shortcut to the Workspace.
             final View view = createShortcut(info);
             boolean foundCellSpan = false;
-            // First we check if we already know the exact location where we want to add this item.
+            // First we check if we already know the exact location where we want to add
+            // this item.
             if (cellX >= 0 && cellY >= 0) {
                 cellXY[0] = cellX;
                 cellXY[1] = cellY;
@@ -1495,7 +1688,8 @@ public class Launcher extends BaseActivity
      *
      * @param appWidgetId The app widget id
      */
-    @Thunk void completeAddAppWidget(int appWidgetId, ItemInfo itemInfo,
+    @Thunk
+    void completeAddAppWidget(int appWidgetId, ItemInfo itemInfo,
             AppWidgetHostView hostView, LauncherAppWidgetProviderInfo appWidgetInfo) {
 
         if (appWidgetInfo == null) {
@@ -1550,7 +1744,8 @@ public class Launcher extends BaseActivity
                 }
                 mShouldFadeInScrim = true;
             } else if (Intent.ACTION_USER_PRESENT.equals(action)) {
-                // ACTION_USER_PRESENT is sent after onStart/onResume. This covers the case where
+                // ACTION_USER_PRESENT is sent after onStart/onResume. This covers the case
+                // where
                 // the user unlocked and the Launcher is not in the foreground.
                 mShouldFadeInScrim = false;
             }
@@ -1595,22 +1790,27 @@ public class Launcher extends BaseActivity
     }
 
     public void onWindowVisibilityChanged(int visibility) {
-        // The following code used to be in onResume, but it turns out onResume is called when
-        // you're in All Apps and click home to go to the workspace. onWindowVisibilityChanged
+        // The following code used to be in onResume, but it turns out onResume is
+        // called when
+        // you're in All Apps and click home to go to the workspace.
+        // onWindowVisibilityChanged
         // is a more appropriate event to handle
         if (visibility == View.VISIBLE) {
             if (!mWorkspaceLoading) {
                 final ViewTreeObserver observer = mWorkspace.getViewTreeObserver();
                 // We want to let Launcher draw itself at least once before we force it to build
-                // layers on all the workspace pages, so that transitioning to Launcher from other
+                // layers on all the workspace pages, so that transitioning to Launcher from
+                // other
                 // apps is nice and speedy.
                 observer.addOnDrawListener(new ViewTreeObserver.OnDrawListener() {
                     private boolean mStarted = false;
+
                     public void onDraw() {
-                        if (mStarted) return;
+                        if (mStarted)
+                            return;
                         mStarted = true;
                         // We delay the layer building a bit in order to give
-                        // other message processing a time to run.  In particular
+                        // other message processing a time to run. In particular
                         // this avoids a delay in hiding the IME if it was
                         // currently shown, because doing that may involve
                         // some communication back with the app.
@@ -1620,8 +1820,7 @@ public class Launcher extends BaseActivity
                             public void run() {
                                 if (mWorkspace != null &&
                                         mWorkspace.getViewTreeObserver() != null) {
-                                    mWorkspace.getViewTreeObserver().
-                                            removeOnDrawListener(listener);
+                                    mWorkspace.getViewTreeObserver().removeOnDrawListener(listener);
                                 }
                             }
                         });
@@ -1676,7 +1875,9 @@ public class Launcher extends BaseActivity
         return mSharedPrefs;
     }
 
-    public int getOrientation() { return mOrientation; }
+    public int getOrientation() {
+        return mOrientation;
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -1685,10 +1886,11 @@ public class Launcher extends BaseActivity
             startTime = System.currentTimeMillis();
         }
         super.onNewIntent(intent);
+        setIntent(intent);
+        maybeOpenIslandCalibrator(intent);
 
         boolean alreadyOnHome = mHasFocus && ((intent.getFlags() &
-                Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
-                != Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT);
+                Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) != Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT);
 
         // Check this condition before handling isActionMain, as this will get reset.
         boolean shouldMoveToDefaultScreen = alreadyOnHome &&
@@ -1701,7 +1903,8 @@ public class Launcher extends BaseActivity
                 return;
             }
 
-            // Note: There should be at most one log per method call. This is enforced implicitly
+            // Note: There should be at most one log per method call. This is enforced
+            // implicitly
             // by using if-else statements.
             UserEventDispatcher ued = getUserEventDispatcher();
 
@@ -1714,7 +1917,7 @@ public class Launcher extends BaseActivity
                         topOpenView.getExtendedTouchView(), ContainerType.DEEPSHORTCUTS);
             } else if (topOpenView instanceof Folder) {
                 ued.logActionCommand(Action.Command.HOME_INTENT,
-                            ((Folder) topOpenView).getFolderIcon(), ContainerType.FOLDER);
+                        ((Folder) topOpenView).getFolderIcon(), ContainerType.FOLDER);
             } else if (alreadyOnHome) {
                 ued.logActionCommand(Action.Command.HOME_INTENT,
                         mWorkspace.getState().containerType, mWorkspace.getCurrentPage());
@@ -1759,12 +1962,13 @@ public class Launcher extends BaseActivity
             mLauncherCallbacks.onNewIntent(intent);
         }
 
-        // Defer moving to the default screen until after we callback to the LauncherCallbacks
-        // as slow logic in the callbacks eat into the time the scroller expects for the snapToPage
+        // Defer moving to the default screen until after we callback to the
+        // LauncherCallbacks
+        // as slow logic in the callbacks eat into the time the scroller expects for the
+        // snapToPage
         // animation.
         if (isActionMain) {
-            boolean callbackAllowsMoveToDefaultScreen =
-                mLauncherCallbacks == null || mLauncherCallbacks
+            boolean callbackAllowsMoveToDefaultScreen = mLauncherCallbacks == null || mLauncherCallbacks
                     .shouldMoveToDefaultScreenOnHomeIntent();
             if (shouldMoveToDefaultScreen && !mWorkspace.isTouchActive()
                     && callbackAllowsMoveToDefaultScreen) {
@@ -1791,7 +1995,7 @@ public class Launcher extends BaseActivity
     @Override
     public void onRestoreInstanceState(Bundle state) {
         super.onRestoreInstanceState(state);
-        for (int page: mSynchronouslyBoundPages) {
+        for (int page : mSynchronouslyBoundPages) {
             mWorkspace.restoreInstanceStateForChild(page);
         }
     }
@@ -1806,7 +2010,8 @@ public class Launcher extends BaseActivity
         super.onSaveInstanceState(outState);
 
         outState.putInt(RUNTIME_STATE, mState.ordinal());
-        // We close any open folders and shortcut containers since they will not be re-opened,
+        // We close any open folders and shortcut containers since they will not be
+        // re-opened,
         // and we need to make sure this state is reflected.
         AbstractFloatingView.closeAllOpenViews(this, false);
 
@@ -1879,18 +2084,19 @@ public class Launcher extends BaseActivity
     }
 
     @Override
-    public void startIntentSenderForResult (IntentSender intent, int requestCode,
+    public void startIntentSenderForResult(IntentSender intent, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues, int extraFlags, Bundle options) {
         try {
             super.startIntentSenderForResult(intent, requestCode,
-                fillInIntent, flagsMask, flagsValues, extraFlags, options);
+                    fillInIntent, flagsMask, flagsValues, extraFlags, options);
         } catch (IntentSender.SendIntentException e) {
             throw new ActivityNotFoundException();
         }
     }
 
     /**
-     * Indicates that we want global search for this activity by setting the globalSearch
+     * Indicates that we want global search for this activity by setting the
+     * globalSearch
      * argument for {@link #startSearch} to true.
      */
     @Override
@@ -1921,8 +2127,7 @@ public class Launcher extends BaseActivity
      */
     public void startGlobalSearch(String initialQuery,
             boolean selectInitialQuery, Bundle appSearchData, Rect sourceBounds) {
-        final SearchManager searchManager =
-            (SearchManager) getSystemService(Context.SEARCH_SERVICE);
+        final SearchManager searchManager = (SearchManager) getSystemService(Context.SEARCH_SERVICE);
         ComponentName globalSearchActivity = searchManager.getGlobalSearchActivity();
         if (globalSearchActivity == null) {
             Log.w(TAG, "No global search activity found.");
@@ -1937,7 +2142,8 @@ public class Launcher extends BaseActivity
         } else {
             appSearchData = new Bundle(appSearchData);
         }
-        // Set source to package name of app that starts global search if not set already.
+        // Set source to package name of app that starts global search if not set
+        // already.
         if (!appSearchData.containsKey("source")) {
             appSearchData.putString("source", getPackageName());
         }
@@ -2059,7 +2265,7 @@ public class Launcher extends BaseActivity
                 break;
             default:
                 throw new IllegalStateException("Unknown item type: " + info.itemType);
-            }
+        }
     }
 
     /**
@@ -2126,10 +2332,11 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Unbinds the view for the specified item, and removes the item and all its children.
+     * Unbinds the view for the specified item, and removes the item and all its
+     * children.
      *
-     * @param v the view being removed.
-     * @param itemInfo the {@link ItemInfo} for this view.
+     * @param v            the view being removed.
+     * @param itemInfo     the {@link ItemInfo} for this view.
      * @param deleteFromDb whether or not to delete this item from the db.
      */
     public boolean removeItem(View v, final ItemInfo itemInfo, boolean deleteFromDb) {
@@ -2174,7 +2381,7 @@ public class Launcher extends BaseActivity
             // Deleting an app widget ID is a void call but writes to disk before returning
             // to the caller...
             new AsyncTask<Void, Void, Void>() {
-                public Void doInBackground(Void ... args) {
+                public Void doInBackground(Void... args) {
                     appWidgetHost.deleteAppWidgetId(widgetInfo.appWidgetId);
                     return null;
                 }
@@ -2199,7 +2406,8 @@ public class Launcher extends BaseActivity
             return;
         }
 
-        // Note: There should be at most one log per method call. This is enforced implicitly
+        // Note: There should be at most one log per method call. This is enforced
+        // implicitly
         // by using if-else statements.
         UserEventDispatcher ued = getUserEventDispatcher();
         AbstractFloatingView topView = AbstractFloatingView.getTopOpenView(this);
@@ -2219,7 +2427,7 @@ public class Launcher extends BaseActivity
         } else if (isAppsViewVisible()) {
             ued.logActionCommand(Action.Command.BACK, ContainerType.ALLAPPS);
             showWorkspace(true);
-        } else if (isWidgetsViewVisible())  {
+        } else if (isWidgetsViewVisible()) {
             ued.logActionCommand(Action.Command.BACK, ContainerType.WIDGETS);
             showOverviewMode(true);
         } else if (mWorkspace.isInOverviewMode()) {
@@ -2229,7 +2437,8 @@ public class Launcher extends BaseActivity
             // TODO: Log this case.
             mWorkspace.exitWidgetResizeMode();
 
-            // Back button is a no-op here, but give at least some feedback for the button press
+            // Back button is a no-op here, but give at least some feedback for the button
+            // press
             mWorkspace.showOutlinesTemporarily();
         }
     }
@@ -2240,8 +2449,10 @@ public class Launcher extends BaseActivity
      * @param v The view representing the clicked shortcut.
      */
     public void onClick(View v) {
-        // Make sure that rogue clicks don't get through while allapps is launching, or after the
-        // view has detached (it's possible for this to happen if the view is removed mid touch).
+        // Make sure that rogue clicks don't get through while allapps is launching, or
+        // after the
+        // view has detached (it's possible for this to happen if the view is removed
+        // mid touch).
         if (v.getWindowToken() == null) {
             return;
         }
@@ -2280,7 +2491,7 @@ public class Launcher extends BaseActivity
                 onClickFolderIcon(v);
             }
         } else if ((v instanceof PageIndicator) ||
-            (v == mAllAppsButton && mAllAppsButton != null)) {
+                (v == mAllAppsButton && mAllAppsButton != null)) {
             onClickAllAppsButton(v);
         } else if (tag instanceof AppInfo) {
             startAppShortcutOrInfoActivity(v);
@@ -2307,8 +2518,7 @@ public class Launcher extends BaseActivity
 
         final LauncherAppWidgetInfo info = (LauncherAppWidgetInfo) v.getTag();
         if (v.isReadyForClickSetup()) {
-            LauncherAppWidgetProviderInfo appWidgetInfo =
-                    mAppWidgetManager.findProvider(info.providerName, info.user);
+            LauncherAppWidgetProviderInfo appWidgetInfo = mAppWidgetManager.findProvider(info.providerName, info.user);
             if (appWidgetInfo == null) {
                 return;
             }
@@ -2331,14 +2541,17 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Event handler for the "grid" button or "caret" that appears on the home screen, which
-     * enters all apps mode. In verticalBarLayout the caret can be seen when all apps is open, and
+     * Event handler for the "grid" button or "caret" that appears on the home
+     * screen, which
+     * enters all apps mode. In verticalBarLayout the caret can be seen when all
+     * apps is open, and
      * so in that case reverses the action.
      *
      * @param v The view that was clicked.
      */
     protected void onClickAllAppsButton(View v) {
-        if (LOGD) Log.d(TAG, "onClickAllAppsButton");
+        if (LOGD)
+            Log.d(TAG, "onClickAllAppsButton");
         if (!isAppsViewVisible()) {
             getUserEventDispatcher().logActionOnControl(Action.Touch.TAP,
                     ControlType.ALL_APPS_BUTTON);
@@ -2356,22 +2569,22 @@ public class Launcher extends BaseActivity
             return;
         }
         new AlertDialog.Builder(this)
-            .setTitle(R.string.abandoned_promises_title)
-            .setMessage(R.string.abandoned_promise_explanation)
-            .setPositiveButton(R.string.abandoned_search, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialogInterface, int i) {
-                    startMarketIntentForPackage(v, packageName);
-                }
-            })
-            .setNeutralButton(R.string.abandoned_clean_this,
-                new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface dialog, int id) {
-                        final UserHandle user = Process.myUserHandle();
-                        mWorkspace.removeAbandonedPromise(packageName, user);
+                .setTitle(R.string.abandoned_promises_title)
+                .setMessage(R.string.abandoned_promise_explanation)
+                .setPositiveButton(R.string.abandoned_search, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        startMarketIntentForPackage(v, packageName);
                     }
                 })
-            .create().show();
+                .setNeutralButton(R.string.abandoned_clean_this,
+                        new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int id) {
+                                final UserHandle user = Process.myUserHandle();
+                                mWorkspace.removeAbandonedPromise(packageName, user);
+                            }
+                        })
+                .create().show();
     }
 
     private void startMarketIntentForPackage(View v, String packageName) {
@@ -2387,10 +2600,12 @@ public class Launcher extends BaseActivity
     /**
      * Event handler for an app shortcut click.
      *
-     * @param v The view that was clicked. Must be a tagged with a {@link ShortcutInfo}.
+     * @param v The view that was clicked. Must be a tagged with a
+     *          {@link ShortcutInfo}.
      */
     protected void onClickAppShortcut(final View v) {
-        if (LOGD) Log.d(TAG, "onClickAppShortcut");
+        if (LOGD)
+            Log.d(TAG, "onClickAppShortcut");
         Object tag = v.getTag();
         if (!(tag instanceof ShortcutInfo)) {
             throw new IllegalArgumentException("Input must be a Shortcut");
@@ -2403,7 +2618,8 @@ public class Launcher extends BaseActivity
             if ((shortcut.isDisabled &
                     ~ShortcutInfo.FLAG_DISABLED_SUSPENDED &
                     ~ShortcutInfo.FLAG_DISABLED_QUIET_USER) == 0) {
-                // If the app is only disabled because of the above flags, launch activity anyway.
+                // If the app is only disabled because of the above flags, launch activity
+                // anyway.
                 // Framework will tell the user why the app is suspended.
             } else {
                 if (!TextUtils.isEmpty(shortcut.disabledMessage)) {
@@ -2426,8 +2642,9 @@ public class Launcher extends BaseActivity
 
         // Check for abandoned promise
         if ((v instanceof BubbleTextView) && shortcut.hasPromiseIconUi()) {
-            String packageName = shortcut.intent.getComponent() != null ?
-                    shortcut.intent.getComponent().getPackageName() : shortcut.intent.getPackage();
+            String packageName = shortcut.intent.getComponent() != null
+                    ? shortcut.intent.getComponent().getPackageName()
+                    : shortcut.intent.getPackage();
             if (!TextUtils.isEmpty(packageName)) {
                 onClickPendingAppItem(v, packageName,
                         shortcut.hasStatusFlag(ShortcutInfo.FLAG_INSTALL_SESSION_ACTIVE));
@@ -2463,11 +2680,13 @@ public class Launcher extends BaseActivity
     /**
      * Event handler for a folder icon click.
      *
-     * @param v The view that was clicked. Must be an instance of {@link FolderIcon}.
+     * @param v The view that was clicked. Must be an instance of
+     *          {@link FolderIcon}.
      */
     protected void onClickFolderIcon(View v) {
-        if (LOGD) Log.d(TAG, "onClickFolder");
-        if (!(v instanceof FolderIcon)){
+        if (LOGD)
+            Log.d(TAG, "onClickFolder");
+        if (!(v instanceof FolderIcon)) {
             throw new IllegalArgumentException("Input must be a FolderIcon");
         }
 
@@ -2483,7 +2702,8 @@ public class Launcher extends BaseActivity
      * on the home screen.
      */
     public void onClickAddWidgetButton(View view) {
-        if (LOGD) Log.d(TAG, "onClickAddWidgetButton");
+        if (LOGD)
+            Log.d(TAG, "onClickAddWidgetButton");
         if (mIsSafeModeEnabled) {
             Toast.makeText(this, R.string.safemode_widget_error, Toast.LENGTH_SHORT).show();
         } else {
@@ -2525,11 +2745,13 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Event handler for a click on the settings button that appears after a long press
+     * Event handler for a click on the settings button that appears after a long
+     * press
      * on the home screen.
      */
     public void onClickSettingsButton(View v) {
-        if (LOGD) Log.d(TAG, "onClickSettingsButton");
+        if (LOGD)
+            Log.d(TAG, "onClickSettingsButton");
         Intent intent = new Intent(Intent.ACTION_APPLICATION_PREFERENCES)
                 .setPackage(getPackageName());
         intent.setSourceBounds(getViewBounds(v));
@@ -2552,7 +2774,8 @@ public class Launcher extends BaseActivity
 
     /**
      * Called when the user stops interacting with the launcher.
-     * This implies that the user is now on the homescreen and is not doing housekeeping.
+     * This implies that the user is now on the homescreen and is not doing
+     * housekeeping.
      */
     protected void onInteractionEnd() {
         if (mLauncherCallbacks != null) {
@@ -2563,9 +2786,9 @@ public class Launcher extends BaseActivity
     /**
      * Called when the user starts interacting with the launcher.
      * The possible interactions are:
-     *  - open all apps
-     *  - reorder an app shortcut, or a widget
-     *  - open the overview mode.
+     * - open all apps
+     * - reorder an app shortcut, or a widget
+     * - open the overview mode.
      * This is a good time to stop doing things that only make sense
      * when the user is on the homescreen and not doing housekeeping.
      */
@@ -2577,7 +2800,8 @@ public class Launcher extends BaseActivity
 
     /** Updates the interaction state. */
     public void updateInteraction(Workspace.State fromState, Workspace.State toState) {
-        // Only update the interacting state if we are transitioning to/from a view with an
+        // Only update the interacting state if we are transitioning to/from a view with
+        // an
         // overlay
         boolean fromStateWithOverlay = fromState != Workspace.State.NORMAL;
         boolean toStateWithOverlay = toState != Workspace.State.NORMAL;
@@ -2616,12 +2840,11 @@ public class Launcher extends BaseActivity
             // is the case.
             if (intent.getComponent() == null
                     && Intent.ACTION_CALL.equals(intent.getAction())
-                    && checkSelfPermission(Manifest.permission.CALL_PHONE) !=
-                    PackageManager.PERMISSION_GRANTED) {
+                    && checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
 
                 setWaitingForResult(PendingRequestArgs
                         .forIntent(REQUEST_PERMISSION_CALL_PHONE, intent, info));
-                requestPermissions(new String[]{Manifest.permission.CALL_PHONE},
+                requestPermissions(new String[] { Manifest.permission.CALL_PHONE },
                         REQUEST_PERMISSION_CALL_PHONE);
             } else {
                 // No idea why this was thrown.
@@ -2668,13 +2891,19 @@ public class Launcher extends BaseActivity
             Toast.makeText(this, R.string.safemode_shortcut_error, Toast.LENGTH_SHORT).show();
             return false;
         }
-        // Only launch using the new animation if the shortcut has not opted out (this is a
+        // Only launch using the new animation if the shortcut has not opted out (this
+        // is a
         // private contract between launcher and may be ignored in the future).
         boolean useLaunchAnimation = (v != null) &&
                 !intent.hasExtra(INTENT_EXTRA_IGNORE_LAUNCH_ANIMATION);
         Bundle optsBundle = useLaunchAnimation ? getActivityLaunchOptions(v) : null;
 
         UserHandle user = item == null ? null : item.user;
+        if (intent.getComponent() != null) {
+            com.aelauncher.app.AppLaunchTracker.recordLaunch(this, intent.getComponent().getPackageName());
+        } else if (intent.getPackage() != null) {
+            com.aelauncher.app.AppLaunchTracker.recordLaunch(this, intent.getPackage());
+        }
 
         // Prepare intent
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -2685,7 +2914,7 @@ public class Launcher extends BaseActivity
             if (Utilities.ATLEAST_MARSHMALLOW
                     && (item instanceof ShortcutInfo)
                     && (item.itemType == Favorites.ITEM_TYPE_SHORTCUT
-                     || item.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT)
+                            || item.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT)
                     && !((ShortcutInfo) item).isPromise()) {
                 // Shortcuts need some special checks due to legacy reasons.
                 startShortcutIntentSafely(intent, optsBundle, item);
@@ -2697,7 +2926,7 @@ public class Launcher extends BaseActivity
                         intent.getComponent(), user, intent.getSourceBounds(), optsBundle);
             }
             return true;
-        } catch (ActivityNotFoundException|SecurityException e) {
+        } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
             Log.e(TAG, "Unable to launch. tag=" + item + " intent=" + intent, e);
         }
@@ -2707,17 +2936,32 @@ public class Launcher extends BaseActivity
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         mLastDispatchTouchEventX = ev.getX();
+        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+            com.aelauncher.app.DynamicIslandView island = findViewById(R.id.dynamic_island);
+            if (island != null && island.isExpanded()) {
+                int[] loc = new int[2];
+                island.getLocationOnScreen(loc);
+                float rx = ev.getRawX();
+                float ry = ev.getRawY();
+                if (rx < loc[0] || rx > loc[0] + island.getWidth()
+                        || ry < loc[1] || ry > loc[1] + island.getHeight()) {
+                    island.collapse();
+                }
+            }
+        }
         return super.dispatchTouchEvent(ev);
     }
 
     @Override
     public boolean onLongClick(View v) {
-        if (!isDraggingEnabled()) return false;
-        if (isWorkspaceLocked()) return false;
-        if (mState != State.WORKSPACE) return false;
+        if (!isDraggingEnabled())
+            return false;
+        if (isWorkspaceLocked())
+            return false;
+        if (mState != State.WORKSPACE)
+            return false;
 
-        boolean ignoreLongPressToOverview =
-                mDeviceProfile.shouldIgnoreLongPressToOverview(mLastDispatchTouchEventX);
+        boolean ignoreLongPressToOverview = mDeviceProfile.shouldIgnoreLongPressToOverview(mLastDispatchTouchEventX);
 
         if (v instanceof Workspace) {
             if (!mWorkspace.isInOverviewMode()) {
@@ -2746,7 +2990,8 @@ public class Launcher extends BaseActivity
             mPendingRequestArgs = null;
         }
 
-        // The hotseat touch handling does not go through Workspace, and we always allow long press
+        // The hotseat touch handling does not go through Workspace, and we always allow
+        // long press
         // on hotseat items.
         if (!mDragController.isDragging()) {
             if (itemUnderLongClick == null) {
@@ -2767,11 +3012,14 @@ public class Launcher extends BaseActivity
                 mWorkspace.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS,
                         HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
             } else {
-                final boolean isAllAppsButton =
-                        !FeatureFlags.NO_ALL_APPS_ICON && isHotseatLayout(v) &&
-                                mDeviceProfile.inv.isAllAppsButtonRank(mHotseat.getOrderInHotseat(
-                                        longClickCellInfo.cellX, longClickCellInfo.cellY));
+                final boolean isAllAppsButton = !FeatureFlags.NO_ALL_APPS_ICON && isHotseatLayout(v) &&
+                        mDeviceProfile.inv.isAllAppsButtonRank(mHotseat.getOrderInHotseat(
+                                longClickCellInfo.cellX, longClickCellInfo.cellY));
                 if (!(itemUnderLongClick instanceof Folder || isAllAppsButton)) {
+                    if (com.aelauncher.app.AeSettings.isLayoutLocked(this)) {
+                        Toast.makeText(this, R.string.ae_lock_layout_toast, Toast.LENGTH_SHORT).show();
+                        return true;
+                    }
                     // User long pressed on an item
                     mWorkspace.startDrag(longClickCellInfo, new DragOptions());
                 }
@@ -2869,7 +3117,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Shows the overview button, and if {@param requestButtonFocus} is set, will force the focus
+     * Shows the overview button, and if {@param requestButtonFocus} is set, will
+     * force the focus
      * onto one of the overview panel buttons.
      */
     void showOverviewMode(boolean animated, boolean requestButtonFocus) {
@@ -2890,7 +3139,8 @@ public class Launcher extends BaseActivity
                 Workspace.State.OVERVIEW, animated, postAnimRunnable);
         setState(State.WORKSPACE);
 
-        // If animated from long press, then don't allow any of the controller in the drag
+        // If animated from long press, then don't allow any of the controller in the
+        // drag
         // layer to intercept any remaining touch.
         mWorkspace.requestDisallowInterceptTouchEvent(animated);
     }
@@ -2921,13 +3171,28 @@ public class Launcher extends BaseActivity
             tryAndUpdatePredictedApps();
         }
         showAppsOrWidgets(State.APPS, animated);
+        if (com.aelauncher.app.AeSettings.isAutoFocusSearchEnabled(this) && mAppsView != null) {
+            mAppsView.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isAppsViewVisible() || mAppsView == null) {
+                        return;
+                    }
+                    View input = mAppsView.findViewById(R.id.search_box_input);
+                    if (input instanceof ExtendedEditText) {
+                        ((ExtendedEditText) input).showKeyboard();
+                    }
+                }
+            }, animated ? 220 : 80);
+        }
     }
 
     /**
      * Shows the widgets view.
      */
     void showWidgetsView(boolean animated, boolean resetPageToZero) {
-        if (LOGD) Log.d(TAG, "showWidgetsView:" + animated + " resetPageToZero:" + resetPageToZero);
+        if (LOGD)
+            Log.d(TAG, "showWidgetsView:" + animated + " resetPageToZero:" + resetPageToZero);
         if (resetPageToZero) {
             mWidgetsView.scrollToTop();
         }
@@ -2946,7 +3211,8 @@ public class Launcher extends BaseActivity
      *
      * @return whether the current from and to state allowed this operation
      */
-    // TODO: calling method should use the return value so that when {@code false} is returned
+    // TODO: calling method should use the return value so that when {@code false}
+    // is returned
     // the workspace transition doesn't fall into invalid state.
     private boolean showAppsOrWidgets(State toState, boolean animated) {
         if (!(mState == State.WORKSPACE ||
@@ -2982,7 +3248,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Updates the workspace and interaction state on state change, and return the animation to this
+     * Updates the workspace and interaction state on state change, and return the
+     * animation to this
      * new state.
      */
     public Animator startWorkspaceStateChangeAnimation(Workspace.State toState,
@@ -2994,7 +3261,8 @@ public class Launcher extends BaseActivity
     }
 
     public void enterSpringLoadedDragMode() {
-        if (LOGD) Log.d(TAG, String.format("enterSpringLoadedDragMode [mState=%s", mState.name()));
+        if (LOGD)
+            Log.d(TAG, String.format("enterSpringLoadedDragMode [mState=%s", mState.name()));
         if (isStateSpringLoaded()) {
             return;
         }
@@ -3007,7 +3275,8 @@ public class Launcher extends BaseActivity
 
     public void exitSpringLoadedDragModeDelayed(final boolean successfulDrop, int delay,
             final Runnable onCompleteRunnable) {
-        if (!isStateSpringLoaded()) return;
+        if (!isStateSpringLoaded())
+            return;
 
         if (mExitSpringLoadedModeRunnable != null) {
             mHandler.removeCallbacks(mExitSpringLoadedModeRunnable);
@@ -3048,7 +3317,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Updates the set of predicted apps if it hasn't been updated since the last time Launcher was
+     * Updates the set of predicted apps if it hasn't been updated since the last
+     * time Launcher was
      * resumed.
      */
     public void tryAndUpdatePredictedApps() {
@@ -3087,24 +3357,32 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * If the activity is currently paused, signal that we need to run the passed Runnable
+     * If the activity is currently paused, signal that we need to run the passed
+     * Runnable
      * in onResume.
      *
-     * This needs to be called from incoming places where resources might have been loaded
-     * while the activity is paused. That is because the Configuration (e.g., rotation)  might be
-     * wrong when we're not running, and if the activity comes back to what the configuration was
+     * This needs to be called from incoming places where resources might have been
+     * loaded
+     * while the activity is paused. That is because the Configuration (e.g.,
+     * rotation) might be
+     * wrong when we're not running, and if the activity comes back to what the
+     * configuration was
      * when we were paused, activity is not restarted.
      *
      * Implementation of the method from LauncherModel.Callbacks.
      *
-     * @return {@code true} if we are currently paused. The caller might be able to skip some work
+     * @return {@code true} if we are currently paused. The caller might be able to
+     *         skip some work
      */
-    @Thunk boolean waitUntilResume(Runnable run) {
+    @Thunk
+    boolean waitUntilResume(Runnable run) {
         if (mPaused) {
-            if (LOGD) Log.d(TAG, "Deferring update until onResume");
+            if (LOGD)
+                Log.d(TAG, "Deferring update until onResume");
             if (run instanceof RunnableWithId) {
                 // Remove any runnables which have the same id
-                while (mBindOnResumeCallbacks.remove(run)) { }
+                while (mBindOnResumeCallbacks.remove(run)) {
+                }
             }
             mBindOnResumeCallbacks.add(run);
             return true;
@@ -3121,20 +3399,22 @@ public class Launcher extends BaseActivity
      * If the activity is currently paused, signal that we need to re-run the loader
      * in onResume.
      *
-     * This needs to be called from incoming places where resources might have been loaded
-     * while we are paused.  That is becaues the Configuration might be wrong
+     * This needs to be called from incoming places where resources might have been
+     * loaded
+     * while we are paused. That is becaues the Configuration might be wrong
      * when we're not running, and if it comes back to what it was when we
      * were paused, we are not restarted.
      *
      * Implementation of the method from LauncherModel.Callbacks.
      *
-     * @return true if we are currently paused.  The caller might be able to
-     * skip some work in that case since we will come back again.
+     * @return true if we are currently paused. The caller might be able to
+     *         skip some work in that case since we will come back again.
      */
     @Override
     public boolean setLoadOnResume() {
         if (mPaused) {
-            if (LOGD) Log.d(TAG, "setLoadOnResume");
+            if (LOGD)
+                Log.d(TAG, "setLoadOnResume");
             mOnResumeNeedsLoad = true;
             return true;
         } else {
@@ -3155,7 +3435,8 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Clear any pending bind callbacks. This is called when is loader is planning to
+     * Clear any pending bind callbacks. This is called when is loader is planning
+     * to
      * perform a full rebind from scratch.
      */
     @Override
@@ -3214,8 +3495,10 @@ public class Launcher extends BaseActivity
             populateCustomContentContainer();
         }
 
-        // After we have added all the screens, if the wallpaper was locked to the default state,
-        // then notify to indicate that it can be released and a proper wallpaper offset can be
+        // After we have added all the screens, if the wallpaper was locked to the
+        // default state,
+        // then notify to indicate that it can be released and a proper wallpaper offset
+        // can be
         // computed before the next layout
         mWorkspace.unlockWallpaperFromDefaultPageOnNextLayout();
     }
@@ -3233,8 +3516,8 @@ public class Launcher extends BaseActivity
 
     @Override
     public void bindAppsAdded(final ArrayList<Long> newScreens,
-                              final ArrayList<ItemInfo> addNotAnimated,
-                              final ArrayList<ItemInfo> addAnimated) {
+            final ArrayList<ItemInfo> addNotAnimated,
+            final ArrayList<ItemInfo> addAnimated) {
         Runnable r = new Runnable() {
             public void run() {
                 bindAppsAdded(newScreens, addNotAnimated, addAnimated);
@@ -3288,7 +3571,8 @@ public class Launcher extends BaseActivity
         for (int i = 0; i < end; i++) {
             final ItemInfo item = items.get(i);
 
-            // Short circuit if we are loading dock items for a configuration which has no dock
+            // Short circuit if we are loading dock items for a configuration which has no
+            // dock
             if (item.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT &&
                     mHotseat == null) {
                 continue;
@@ -3320,7 +3604,7 @@ public class Launcher extends BaseActivity
                     throw new RuntimeException("Invalid Item Type");
             }
 
-             /*
+            /*
              * Remove colliding items.
              */
             if (item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP) {
@@ -3394,8 +3678,7 @@ public class Launcher extends BaseActivity
 
     private View inflateAppWidget(LauncherAppWidgetInfo item) {
         if (mIsSafeModeEnabled) {
-            PendingAppWidgetHostView view =
-                    new PendingAppWidgetHostView(this, item, mIconCache, true);
+            PendingAppWidgetHostView view = new PendingAppWidgetHostView(this, item, mIconCache, true);
             prepareAppWidget(view, item);
             return view;
         }
@@ -3411,13 +3694,15 @@ public class Launcher extends BaseActivity
             // If the provider is not ready, bind as a pending widget.
             appWidgetInfo = null;
         } else if (item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_ID_NOT_VALID)) {
-            // The widget id is not valid. Try to find the widget based on the provider info.
+            // The widget id is not valid. Try to find the widget based on the provider
+            // info.
             appWidgetInfo = mAppWidgetManager.findProvider(item.providerName, item.user);
         } else {
             appWidgetInfo = mAppWidgetManager.getLauncherAppWidgetInfo(item.appWidgetId);
         }
 
-        // If the provider is ready, but the width is not yet restored, try to restore it.
+        // If the provider is ready, but the width is not yet restored, try to restore
+        // it.
         if (!item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY) &&
                 (item.restoreStatus != LauncherAppWidgetInfo.RESTORE_COMPLETED)) {
             if (appWidgetInfo == null) {
@@ -3446,8 +3731,7 @@ public class Launcher extends BaseActivity
                     pendingInfo.minSpanY = item.minSpanY;
                     Bundle options = WidgetHostViewLoader.getDefaultOptionsForWidget(this, pendingInfo);
 
-                    boolean isDirectConfig =
-                            item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG);
+                    boolean isDirectConfig = item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG);
                     if (isDirectConfig && item.bindOptions != null) {
                         Bundle newOptions = item.bindOptions.getExtras();
                         if (options != null) {
@@ -3507,8 +3791,8 @@ public class Launcher extends BaseActivity
         prepareAppWidget(view, item);
 
         if (DEBUG_WIDGETS) {
-            Log.d(TAG, "bound widget id="+item.appWidgetId+" in "
-                    + (SystemClock.uptimeMillis()-start) + "ms");
+            Log.d(TAG, "bound widget id=" + item.appWidgetId + " in "
+                    + (SystemClock.uptimeMillis() - start) + "ms");
         }
         return view;
     }
@@ -3601,6 +3885,7 @@ public class Launcher extends BaseActivity
         mWorkspace.restoreInstanceStateForRemainingPages();
 
         setWorkspaceLoading(false);
+        maybeAutoPlaceGlanceWidget();
 
         if (mPendingActivityResult != null) {
             handleActivityResult(mPendingActivityResult.requestCode,
@@ -3676,16 +3961,20 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * Returns an Executor that will run after the launcher is first drawn (including after the
-     * initial fade in animation). Returns null if the first draw has already occurred.
+     * Returns an Executor that will run after the launcher is first drawn
+     * (including after the
+     * initial fade in animation). Returns null if the first draw has already
+     * occurred.
      */
     public @Nullable Executor getPendingExecutor() {
         return mPendingExecutor != null && mPendingExecutor.canQueue() ? mPendingExecutor : null;
     }
 
     /**
-     * Copies LauncherModel's map of activities to shortcut ids to Launcher's. This is necessary
-     * because LauncherModel's map is updated in the background, while Launcher runs on the UI.
+     * Copies LauncherModel's map of activities to shortcut ids to Launcher's. This
+     * is necessary
+     * because LauncherModel's map is updated in the background, while Launcher runs
+     * on the UI.
      */
     @Override
     public void bindDeepShortcutMap(MultiHashMap<ComponentKey, String> deepShortcutMapCopy) {
@@ -3783,9 +4072,9 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * A package was uninstalled/updated.  We take both the super set of packageNames
+     * A package was uninstalled/updated. We take both the super set of packageNames
      * in addition to specific applications to remove, the reason being that
-     * this can be called when a package is updated as well.  In that scenario,
+     * this can be called when a package is updated as well. In that scenario,
      * we only remove specific components from the workspace and hotseat, where as
      * package-removal should clear all items by package name.
      */
@@ -3860,8 +4149,10 @@ public class Launcher extends BaseActivity
     }
 
     /**
-     * @param packageUser if null, refreshes all widgets and shortcuts, otherwise only
-     *                    refreshes the widgets and shortcuts associated with the given package/user
+     * @param packageUser if null, refreshes all widgets and shortcuts, otherwise
+     *                    only
+     *                    refreshes the widgets and shortcuts associated with the
+     *                    given package/user
      */
     public void refreshAndBindWidgetsForPackageUser(@Nullable PackageUserKey packageUser) {
         mModel.refreshAndBindWidgetsAndShortcuts(packageUser);

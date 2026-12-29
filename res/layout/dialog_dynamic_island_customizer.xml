@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_customizer_dialog"
+    android:fillViewport="true"
+    android:scrollbars="vertical"
+    android:fadeScrollbars="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="28dp">
+
+        <!-- Top Drag Pill -->
+        <View
+            android:layout_width="32dp"
+            android:layout_height="3.5dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/round_rect_primary"
+            android:alpha="0.35" />
+
+        <!-- Header: Title and Done Action -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:id="@+id/title_customizer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:text="@string/dynamic_island_customize_title"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFFFF"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/btn_done"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:background="@drawable/bg_done_button"
+                android:text="Done"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#00E5FF"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Vertical Offset (Y) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/label_offset_y"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dynamic_island_offset_y"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#EEFFFFFF" />
+            <TextView
+                android:id="@+id/val_offset_y"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="4 dp"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#00E5FF" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/seek_offset_y"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="5dp"
+            android:max="60"
+            android:progress="4" />
+
+        <!-- Horizontal Offset (X) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/label_offset_x"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dynamic_island_offset_x"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#EEFFFFFF" />
+            <TextView
+                android:id="@+id/val_offset_x"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0 dp (Center)"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#00E5FF" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/seek_offset_x"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="5dp"
+            android:max="240"
+            android:progress="120" />
+
+        <!-- Island Width -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/label_width"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dynamic_island_width_slider"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#EEFFFFFF" />
+            <TextView
+                android:id="@+id/val_width"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="125 dp"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#00E5FF" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/seek_width"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="5dp"
+            android:max="180"
+            android:progress="45" />
+
+        <!-- Island Height -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/label_height"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/dynamic_island_height_slider"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#EEFFFFFF" />
+            <TextView
+                android:id="@+id/val_height"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="28 dp"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#00E5FF" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/seek_height"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="6dp"
+            android:max="26"
+            android:progress="10" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:layout_marginBottom="6dp"
+            android:background="#22FFFFFF" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Indicators &amp; Display"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="#00E5FF" />
+
+        <!-- 2-Column Grid for Toggles -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cb_battery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="⚡ Battery %"
+                android:checked="true" />
+
+            <CheckBox
+                android:id="@+id/cb_clock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="🕒 Clock" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cb_media"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="🎵 Music Wave"
+                android:checked="true" />
+
+            <CheckBox
+                android:id="@+id/cb_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="📅 Date" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cb_notifications"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="🔔 Notifications" />
+
+            <CheckBox
+                android:id="@+id/cb_hide_status_bar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_weight="1"
+                android:textSize="11.5sp"
+                android:textColor="#EEFFFFFF"
+                android:text="📱 Hide Status Bar" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/cb_auto_hide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="32dp"
+            android:textSize="11.5sp"
+            android:textColor="#EEFFFFFF"
+            android:text="Auto-hide when idle (shrink to cutout)"
+            android:checked="false" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="4dp"
+            android:text="Pill Style"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="#00E5FF" />
+
+        <RadioGroup
+            android:id="@+id/rg_island_style"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rb_style_black"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Black"
+                android:textColor="#EEFFFFFF"
+                android:textSize="11.5sp" />
+
+            <RadioButton
+                android:id="@+id/rb_style_glass"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Glass"
+                android:textColor="#EEFFFFFF"
+                android:textSize="11.5sp" />
+
+            <RadioButton
+                android:id="@+id/rb_style_accent"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Outline"
+                android:textColor="#EEFFFFFF"
+                android:textSize="11.5sp" />
+        </RadioGroup>
+
+        <Button
+            android:id="@+id/btn_reset"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="36dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="Reset to Defaults"
+            android:textSize="12sp"
+            android:textColor="#99FFFFFF" />
+
+    </LinearLayout>
+</ScrollView>

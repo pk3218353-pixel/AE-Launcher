@@ -71,6 +71,14 @@
         <item name="isMainColorDark">true</item>
     </style>
 
+    <style name="LauncherThemeBlack" parent="@style/LauncherThemeDark">
+        <item name="android:colorPrimary">#FF000000</item>
+        <item name="allAppsScrimColor">#CC000000</item>
+        <item name="allAppsNavBarScrimColor">#CC000000</item>
+        <item name="popupColorSecondary">#121212</item>
+        <item name="popupColorTertiary">#242424</item>
+    </style>
+
     <!--
     Theme overrides to element on homescreen, i.e., which are drawn on top on wallpaper.
     Various foreground colors are overridden to be workspaceTextColor so that they are properly

@@ -154,21 +154,17 @@ public class LoaderResults {
         // Load items on the current page.
         bindWorkspaceItems(currentWorkspaceItems, currentAppWidgets, mainExecutor);
 
-        // In case of validFirstPage, only bind the first screen, and defer binding the
-        // remaining screens after first onDraw (and an optional the fade animation whichever
-        // happens later).
-        // This ensures that the first screen is immediately visible (eg. during rotation)
-        // In case of !validFirstPage, bind all pages one after other.
-        final Executor deferredExecutor =
-                validFirstPage ? new ViewOnDrawExecutor(mUiExecutor) : mainExecutor;
+        // Run deferred bind and finishBindingItems deterministically on the UI executor so
+        // finishBindingItems() can never be dropped by a missed ViewOnDrawExecutor frame
+        // (which permanently leaves mWorkspaceLoading=true, blocking drags and long-press).
+        final Executor deferredExecutor = mainExecutor;
 
         mainExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 Callbacks callbacks = mCallbacks.get();
                 if (callbacks != null) {
-                    callbacks.finishFirstPageBind(
-                            validFirstPage ? (ViewOnDrawExecutor) deferredExecutor : null);
+                    callbacks.finishFirstPageBind(null);
                 }
             }
         });
@@ -197,7 +193,9 @@ public class LoaderResults {
                         if (currentScreen != PagedView.INVALID_RESTORE_PAGE) {
                             callbacks.onPageBoundSynchronously(currentScreen);
                         }
-                        callbacks.executeOnNextDraw((ViewOnDrawExecutor) deferredExecutor);
+                        if (deferredExecutor instanceof ViewOnDrawExecutor) {
+                            callbacks.executeOnNextDraw((ViewOnDrawExecutor) deferredExecutor);
+                        }
                     }
                 }
             };

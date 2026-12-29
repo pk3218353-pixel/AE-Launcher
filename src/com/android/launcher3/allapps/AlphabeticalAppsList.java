@@ -17,8 +17,8 @@ package com.android.launcher3.allapps;
 
 import android.content.Context;
 import android.os.Process;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import android.util.Log;
 
 import com.android.launcher3.AppInfo;
@@ -157,6 +157,14 @@ public class AlphabeticalAppsList {
             AdapterItem item = new AdapterItem();
             item.viewType = AllAppsGridAdapter.VIEW_TYPE_SEARCH_MARKET;
             item.position = pos;
+            return item;
+        }
+
+        public static AdapterItem asSectionHeader(int pos, String sectionName) {
+            AdapterItem item = new AdapterItem();
+            item.viewType = AllAppsGridAdapter.VIEW_TYPE_SECTION_HEADER;
+            item.position = pos;
+            item.sectionName = sectionName;
             return item;
         }
     }
@@ -509,25 +517,76 @@ public class AlphabeticalAppsList {
             }
         }
 
-        // Recreate the filtered and sectioned apps (for convenience for the grid layout) from the
-        // ordered set of sections
-        for (AppInfo info : getFiltersAppInfos()) {
-            String sectionName = getAndUpdateCachedSectionName(info.title);
-
-            // Create a new section if the section names do not match
-            if (!sectionName.equals(lastSectionName)) {
-                lastSectionName = sectionName;
-                lastFastScrollerSectionInfo = new FastScrollSectionInfo(sectionName);
-                mFastScrollerSections.add(lastFastScrollerSectionInfo);
+        if (!hasFilter()) {
+            boolean showHeaders = com.aelauncher.app.AeSettings.isDrawerSectionHeadersEnabled(mLauncher);
+            List<AppInfo> allApps = getFiltersAppInfos();
+            List<String> topPackages = com.aelauncher.app.AppLaunchTracker.getTopPackages(mLauncher, mNumAppsPerRow > 0 ? mNumAppsPerRow : 5);
+            if (!topPackages.isEmpty()) {
+                java.util.Map<String, AppInfo> byPkg = new HashMap<>();
+                for (AppInfo info : allApps) {
+                    if (info.componentName != null) {
+                        byPkg.put(info.componentName.getPackageName(), info);
+                    }
+                }
+                List<AppInfo> mostUsed = new ArrayList<>();
+                for (String pkg : topPackages) {
+                    AppInfo match = byPkg.get(pkg);
+                    if (match != null && !mostUsed.contains(match)) {
+                        mostUsed.add(match);
+                    }
+                }
+                if (!mostUsed.isEmpty()) {
+                    lastFastScrollerSectionInfo = new FastScrollSectionInfo("★");
+                    mFastScrollerSections.add(lastFastScrollerSectionInfo);
+                    mAdapterItems.add(AdapterItem.asSectionHeader(position++,
+                            mLauncher.getString(com.android.launcher3.R.string.ae_most_used)));
+                    for (AppInfo info : mostUsed) {
+                        AdapterItem appItem = AdapterItem.asApp(position++,
+                                mLauncher.getString(com.android.launcher3.R.string.ae_most_used), info, appIndex++);
+                        if (lastFastScrollerSectionInfo.fastScrollToItem == null) {
+                            lastFastScrollerSectionInfo.fastScrollToItem = appItem;
+                        }
+                        mAdapterItems.add(appItem);
+                        mFilteredApps.add(info);
+                    }
+                    if (!showHeaders) {
+                        mAdapterItems.add(AdapterItem.asPredictionDivider(position++));
+                    }
+                }
             }
 
-            // Create an app item
-            AdapterItem appItem = AdapterItem.asApp(position++, sectionName, info, appIndex++);
-            if (lastFastScrollerSectionInfo.fastScrollToItem == null) {
-                lastFastScrollerSectionInfo.fastScrollToItem = appItem;
+            for (AppInfo info : allApps) {
+                String sectionName = getAndUpdateCachedSectionName(info.title);
+                if (!sectionName.equals(lastSectionName)) {
+                    lastSectionName = sectionName;
+                    lastFastScrollerSectionInfo = new FastScrollSectionInfo(sectionName);
+                    mFastScrollerSections.add(lastFastScrollerSectionInfo);
+                    if (showHeaders && sectionName != null && !sectionName.trim().isEmpty()) {
+                        mAdapterItems.add(AdapterItem.asSectionHeader(position++, sectionName));
+                    }
+                }
+                AdapterItem appItem = AdapterItem.asApp(position++, sectionName, info, appIndex++);
+                if (lastFastScrollerSectionInfo.fastScrollToItem == null) {
+                    lastFastScrollerSectionInfo.fastScrollToItem = appItem;
+                }
+                mAdapterItems.add(appItem);
+                mFilteredApps.add(info);
             }
-            mAdapterItems.add(appItem);
-            mFilteredApps.add(info);
+        } else {
+            for (AppInfo info : getFiltersAppInfos()) {
+                String sectionName = getAndUpdateCachedSectionName(info.title);
+                if (!sectionName.equals(lastSectionName)) {
+                    lastSectionName = sectionName;
+                    lastFastScrollerSectionInfo = new FastScrollSectionInfo(sectionName);
+                    mFastScrollerSections.add(lastFastScrollerSectionInfo);
+                }
+                AdapterItem appItem = AdapterItem.asApp(position++, sectionName, info, appIndex++);
+                if (lastFastScrollerSectionInfo.fastScrollToItem == null) {
+                    lastFastScrollerSectionInfo.fastScrollToItem = appItem;
+                }
+                mAdapterItems.add(appItem);
+                mFilteredApps.add(info);
+            }
         }
 
         if (hasFilter()) {

@@ -243,6 +243,12 @@ public class Workspace extends PagedView
     boolean mChildrenLayersEnabled = true;
 
     private boolean mStripScreensOnPageStopMoving = false;
+    private boolean mSwipeDownShadeTriggered = false;
+    private float mSwipeDownStartY = 0f;
+    private boolean mSwipeDownEligible = false;
+    private long mLastEmptyTapMs = 0L;
+    private float mLastEmptyTapX = 0f;
+    private float mLastEmptyTapY = 0f;
 
     private DragPreviewProvider mOutlineProvider = null;
     private final boolean mWorkspaceFadeInAdjacentScreens;
@@ -1176,17 +1182,54 @@ public class Workspace extends PagedView
             mXDown = ev.getX();
             mYDown = ev.getY();
             mTouchDownTime = System.currentTimeMillis();
+            mSwipeDownShadeTriggered = false;
+            mSwipeDownStartY = ev.getY();
+            mSwipeDownEligible = mState == State.NORMAL
+                    && !mLauncher.isAllAppsVisible()
+                    && !mLauncher.isWidgetsViewVisible()
+                    && !mDragController.isDragging()
+                    && com.aelauncher.app.AeSettings.isSwipeDownNotificationsEnabled(getContext())
+                    && ev.getY() > mTouchSlop * 2f;
+            break;
+        case MotionEvent.ACTION_MOVE:
+            if (mSwipeDownEligible && !mSwipeDownShadeTriggered && mTouchState == TOUCH_STATE_REST) {
+                float dy = ev.getY() - mSwipeDownStartY;
+                float dx = Math.abs(ev.getX() - mXDown);
+                if (dy > mTouchSlop * 3f && dx < dy * 0.65f) {
+                    mSwipeDownShadeTriggered = true;
+                    expandNotificationShade(getContext());
+                    return true;
+                }
+            }
             break;
         case MotionEvent.ACTION_POINTER_UP:
         case MotionEvent.ACTION_UP:
-            if (mTouchState == TOUCH_STATE_REST) {
+            mSwipeDownEligible = false;
+            if (mTouchState == TOUCH_STATE_REST && !mSwipeDownShadeTriggered) {
                 final CellLayout currentPage = (CellLayout) getChildAt(mCurrentPage);
                 if (currentPage != null) {
                     onWallpaperTap(ev);
                 }
             }
+            break;
+        case MotionEvent.ACTION_CANCEL:
+            mSwipeDownEligible = false;
+            break;
         }
         return super.onInterceptTouchEvent(ev);
+    }
+
+    private static void expandNotificationShade(Context context) {
+        try {
+            Object statusBarService = context.getSystemService("statusbar");
+            if (statusBarService != null) {
+                Class<?> statusBarManager = Class.forName("android.app.StatusBarManager");
+                java.lang.reflect.Method expand =
+                        statusBarManager.getMethod("expandNotificationsPanel");
+                expand.invoke(statusBarService);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -1851,6 +1894,26 @@ public class Workspace extends PagedView
     }
 
     protected void onWallpaperTap(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_UP
+                && mState == State.NORMAL
+                && !mLauncher.isAllAppsVisible()
+                && !mLauncher.isWidgetsViewVisible()
+                && com.aelauncher.app.AeSettings.isDoubleTapSleepEnabled(getContext())) {
+            long now = System.currentTimeMillis();
+            float x = ev.getX();
+            float y = ev.getY();
+            float distSq = (x - mLastEmptyTapX) * (x - mLastEmptyTapX)
+                    + (y - mLastEmptyTapY) * (y - mLastEmptyTapY);
+            float maxDist = mTouchSlop * 4f;
+            if (now - mLastEmptyTapMs <= 340L && distSq <= maxDist * maxDist) {
+                mLastEmptyTapMs = 0L;
+                com.aelauncher.app.AeSleepService.lockScreen(getContext());
+                return;
+            }
+            mLastEmptyTapMs = now;
+            mLastEmptyTapX = x;
+            mLastEmptyTapY = y;
+        }
         final int[] position = mTempXY;
         getLocationOnScreen(position);
 

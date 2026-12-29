@@ -23,4 +23,20 @@
         android:layout_height="match_parent"
         android:layout_gravity="center"
         launcher:containerType="hotseat" />
+
+    <com.android.launcher3.qsb.QsbContainerView
+        android:id="@+id/ae_bottom_search_bar"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp">
+
+        <fragment
+            android:id="@+id/qsb_bottom_fragment"
+            android:name="com.android.launcher3.qsb.QsbContainerView$QsbFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:tag="qsb_view" />
+    </com.android.launcher3.qsb.QsbContainerView>
 </com.android.launcher3.Hotseat>

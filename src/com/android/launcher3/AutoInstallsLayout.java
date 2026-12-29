@@ -505,6 +505,10 @@ public class AutoInstallsLayout {
         }
 
         protected long verifyAndInsert(ComponentName cn, Bundle extras) {
+            if ("com.google.android.googlequicksearchbox".equals(cn.getPackageName())) {
+                Log.d(TAG, "Skipping auto-installed search widget; AE Launcher provides bottom search bar");
+                return -1;
+            }
             mValues.put(Favorites.APPWIDGET_PROVIDER, cn.flattenToString());
             mValues.put(Favorites.RESTORED,
                     LauncherAppWidgetInfo.FLAG_ID_NOT_VALID |

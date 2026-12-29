@@ -69,6 +69,48 @@ public class FastBitmapDrawable extends Drawable {
 
     protected final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Bitmap mBitmap;
+    private static android.content.Context sAppContext;
+    private static ColorMatrixColorFilter sMonoDarkFilter;
+    private static ColorMatrixColorFilter sMonoLightFilter;
+
+    public static void setAppContext(android.content.Context context) {
+        sAppContext = context != null ? context.getApplicationContext() : null;
+    }
+
+    private static ColorFilter getMonochromeFilter(android.content.Context context) {
+        boolean dark = com.aelauncher.app.AeSettings.isDarkMode(context);
+        if (dark) {
+            if (sMonoDarkFilter == null) {
+                ColorMatrix desat = new ColorMatrix();
+                desat.setSaturation(0f);
+                // Soft cool-white monochrome tint suited for dark themes
+                ColorMatrix tint = new ColorMatrix(new float[]{
+                        0.82f, 0f, 0f, 0f, 38f,
+                        0f, 0.90f, 0f, 0f, 44f,
+                        0f, 0f, 0.96f, 0f, 52f,
+                        0f, 0f, 0f, 1f, 0f
+                });
+                desat.postConcat(tint);
+                sMonoDarkFilter = new ColorMatrixColorFilter(desat);
+            }
+            return sMonoDarkFilter;
+        } else {
+            if (sMonoLightFilter == null) {
+                ColorMatrix desat = new ColorMatrix();
+                desat.setSaturation(0f);
+                // Soft slate monochrome tint suited for light themes
+                ColorMatrix tint = new ColorMatrix(new float[]{
+                        0.72f, 0f, 0f, 0f, 18f,
+                        0f, 0.78f, 0f, 0f, 24f,
+                        0f, 0f, 0.86f, 0f, 34f,
+                        0f, 0f, 0f, 1f, 0f
+                });
+                desat.postConcat(tint);
+                sMonoLightFilter = new ColorMatrixColorFilter(desat);
+            }
+            return sMonoLightFilter;
+        }
+    }
 
     private boolean mIsPressed;
     private boolean mIsDisabled;
@@ -105,7 +147,24 @@ public class FastBitmapDrawable extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
-        canvas.drawBitmap(mBitmap, null, getBounds(), mPaint);
+        boolean hasMono = sAppContext != null
+                && com.aelauncher.app.AeSettings.isMonochromeIconsEnabled(sAppContext);
+        ColorFilter prevFilter = mPaint.getColorFilter();
+        if (hasMono && prevFilter == null) {
+            mPaint.setColorFilter(getMonochromeFilter(sAppContext));
+        }
+        try {
+            if (sAppContext != null && com.aelauncher.app.AeSettings.isGlassIconsEnabled(sAppContext)) {
+                com.aelauncher.app.GlassIconRenderer.drawGlassIcon(
+                        canvas, mBitmap, getBounds(), mPaint, sAppContext);
+                return;
+            }
+            canvas.drawBitmap(mBitmap, null, getBounds(), mPaint);
+        } finally {
+            if (hasMono && prevFilter == null) {
+                mPaint.setColorFilter(null);
+            }
+        }
     }
 
     public IconPalette getIconPalette() {

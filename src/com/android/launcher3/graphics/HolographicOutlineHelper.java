@@ -86,6 +86,9 @@ public class HolographicOutlineHelper {
      * bitmap.
      */
     public void applyExpensiveOutlineWithBlur(Bitmap srcDst, Canvas srcDstCanvas) {
+        if (srcDst == null || srcDst.getWidth() <= 0 || srcDst.getHeight() <= 0) {
+            return;
+        }
         if (FeatureFlags.IS_DOGFOOD_BUILD && srcDst.getConfig() != Bitmap.Config.ALPHA_8) {
             throw new RuntimeException("Outline blue is only supported on alpha bitmaps");
         }
@@ -122,32 +125,46 @@ public class HolographicOutlineHelper {
         int[] thickInnerBlurOffset = new int[2];
         Bitmap thickInnerBlur = srcDst.extractAlpha(mBlurPaint, thickInnerBlurOffset);
 
-        // mask out the inner blur
-        srcDstCanvas.setBitmap(thickInnerBlur);
-        srcDstCanvas.drawBitmap(srcDst, -thickInnerBlurOffset[0],
-                -thickInnerBlurOffset[1], mErasePaint);
-        srcDstCanvas.drawRect(0, 0, -thickInnerBlurOffset[0], thickInnerBlur.getHeight(),
-                mErasePaint);
-        srcDstCanvas.drawRect(0, 0, thickInnerBlur.getWidth(), -thickInnerBlurOffset[1],
-                mErasePaint);
+        if (thickInnerBlur != null) {
+            // mask out the inner blur
+            srcDstCanvas.setBitmap(thickInnerBlur);
+            srcDstCanvas.drawBitmap(srcDst, -thickInnerBlurOffset[0],
+                    -thickInnerBlurOffset[1], mErasePaint);
+            srcDstCanvas.drawRect(0, 0, -thickInnerBlurOffset[0], thickInnerBlur.getHeight(),
+                    mErasePaint);
+            srcDstCanvas.drawRect(0, 0, thickInnerBlur.getWidth(), -thickInnerBlurOffset[1],
+                    mErasePaint);
+        }
 
         // draw the inner and outer blur
         srcDstCanvas.setBitmap(srcDst);
         srcDstCanvas.drawColor(0, PorterDuff.Mode.CLEAR);
-        srcDstCanvas.drawBitmap(thickInnerBlur, thickInnerBlurOffset[0], thickInnerBlurOffset[1],
-                mDrawPaint);
-        srcDstCanvas.drawBitmap(thickOuterBlur, outerBlurOffset[0], outerBlurOffset[1],
-                mDrawPaint);
+        if (thickInnerBlur != null) {
+            srcDstCanvas.drawBitmap(thickInnerBlur, thickInnerBlurOffset[0],
+                    thickInnerBlurOffset[1], mDrawPaint);
+        }
+        if (thickOuterBlur != null) {
+            srcDstCanvas.drawBitmap(thickOuterBlur, outerBlurOffset[0], outerBlurOffset[1],
+                    mDrawPaint);
+        }
 
         // draw the bright outline
-        srcDstCanvas.drawBitmap(brightOutline, brightOutlineOffset[0], brightOutlineOffset[1],
-                mDrawPaint);
+        if (brightOutline != null) {
+            srcDstCanvas.drawBitmap(brightOutline, brightOutlineOffset[0], brightOutlineOffset[1],
+                    mDrawPaint);
+        }
 
         // cleanup
         srcDstCanvas.setBitmap(null);
-        brightOutline.recycle();
-        thickOuterBlur.recycle();
-        thickInnerBlur.recycle();
+        if (brightOutline != null) {
+            brightOutline.recycle();
+        }
+        if (thickOuterBlur != null) {
+            thickOuterBlur.recycle();
+        }
+        if (thickInnerBlur != null) {
+            thickInnerBlur.recycle();
+        }
     }
 
     public Bitmap createMediumDropShadow(BubbleTextView view) {

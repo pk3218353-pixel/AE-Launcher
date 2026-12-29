@@ -17,32 +17,34 @@ package com.android.launcher3.allapps.search;
 
 import android.content.Context;
 import android.graphics.Rect;
-import android.support.animation.FloatValueHolder;
-import android.support.animation.SpringAnimation;
-import android.support.animation.SpringForce;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import android.text.Editable;
 import android.text.Selection;
-import android.text.Spannable;
-import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
+import android.text.TextWatcher;
 import android.text.method.TextKeyListener;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import com.aelauncher.app.AeSettings;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.AllAppsGridAdapter;
 import com.android.launcher3.allapps.AllAppsRecyclerView;
 import com.android.launcher3.allapps.AlphabeticalAppsList;
 import com.android.launcher3.allapps.SearchUiManager;
-import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.discovery.AppDiscoveryItem;
 import com.android.launcher3.discovery.AppDiscoveryUpdateState;
-import com.android.launcher3.graphics.TintedDrawableSpan;
 import com.android.launcher3.util.ComponentKey;
 import java.util.ArrayList;
 
@@ -59,6 +61,9 @@ public class AppsSearchContainerLayout extends FrameLayout
     private final SpannableStringBuilder mSearchQueryBuilder;
 
     private ExtendedEditText mSearchInput;
+    private View mSearchPill;
+    private ImageView mSearchIcon;
+    private ImageView mClearButton;
     private AlphabeticalAppsList mApps;
     private AllAppsRecyclerView mAppsRecyclerView;
     private AllAppsGridAdapter mAdapter;
@@ -95,29 +100,64 @@ public class AppsSearchContainerLayout extends FrameLayout
     protected void onFinishInflate() {
         super.onFinishInflate();
         mSearchInput = findViewById(R.id.search_box_input);
+        mSearchPill = findViewById(R.id.search_pill);
+        mSearchIcon = findViewById(R.id.search_icon);
+        mClearButton = findViewById(R.id.search_clear_btn);
         mDivider = findViewById(R.id.search_divider);
         mElevationController = new HeaderElevationController(mDivider);
 
-        // Update the hint to contain the icon.
-        // Prefix the original hint with two spaces. The first space gets replaced by the icon
-        // using span. The second space is used for a singe space character between the hint
-        // and the icon.
-        SpannableString spanned = new SpannableString("  " + mSearchInput.getHint());
-        spanned.setSpan(new TintedDrawableSpan(getContext(), R.drawable.ic_allapps_search),
-                0, 1, Spannable.SPAN_EXCLUSIVE_INCLUSIVE);
-        mSearchInput.setHint(spanned);
-
-        DeviceProfile dp = mLauncher.getDeviceProfile();
-        if (!dp.isVerticalBarLayout()) {
-            LayoutParams lp = (LayoutParams) mDivider.getLayoutParams();
-            lp.leftMargin = lp.rightMargin = dp.edgeMarginPx;
+        boolean dark = AeSettings.isDarkMode(getContext());
+        if (mSearchPill != null) {
+            mSearchPill.setBackgroundResource(
+                    dark ? R.drawable.ae_search_pill_dark : R.drawable.ae_search_pill_light);
         }
+        if (mSearchIcon != null) {
+            mSearchIcon.setColorFilter(dark ? 0xFF4FC3F7 : 0xFF1A73E8);
+        }
+        if (mClearButton != null) {
+            mClearButton.setColorFilter(dark ? 0xCCFFFFFF : 0xCC5F6368);
+            mClearButton.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    mSearchInput.setText("");
+                }
+            });
+        }
+        mSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (mClearButton != null) {
+                    mClearButton.setVisibility(
+                            s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                }
+            }
+        });
+    }
+
+    private int getEffectiveTopInset() {
+        int insetTop = mLauncher.getDragLayer().getInsets().top;
+        Context ctx = getContext();
+        if (AeSettings.isIslandEnabled(ctx)) {
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int islandBottom = (int) Utilities.pxFromDp(
+                    AeSettings.getIslandMarginTop(ctx) + AeSettings.getIslandHeight(ctx) + 10, dm);
+            return Math.max(insetTop, islandBottom);
+        }
+        return insetTop;
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (!mLauncher.getDeviceProfile().isVerticalBarLayout()) {
-            getLayoutParams().height = mLauncher.getDragLayer().getInsets().top + mMinHeight;
+            getLayoutParams().height = getEffectiveTopInset() + mMinHeight;
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
@@ -172,9 +212,9 @@ public class AppsSearchContainerLayout extends FrameLayout
     @Override
     public void onSearchResult(String query, ArrayList<ComponentKey> apps) {
         if (apps != null) {
+            mAdapter.setLastSearchQuery(query);
             mApps.setOrderedFilter(apps);
             notifyResultChanged();
-            mAdapter.setLastSearchQuery(query);
         }
     }
 
@@ -214,7 +254,7 @@ public class AppsSearchContainerLayout extends FrameLayout
                 if (!dp.isVerticalBarLayout()) {
                     Rect insets = mLauncher.getDragLayer().getInsets();
                     int hotseatBottom = bottom - dp.hotseatBarBottomPaddingPx - insets.bottom;
-                    int searchTopMargin = insets.top + (mMinHeight - mSearchBoxHeight)
+                    int searchTopMargin = getEffectiveTopInset() + (mMinHeight - mSearchBoxHeight)
                             + ((MarginLayoutParams) getLayoutParams()).bottomMargin;
                     listener.onScrollRangeChanged(hotseatBottom - searchTopMargin);
                 } else {

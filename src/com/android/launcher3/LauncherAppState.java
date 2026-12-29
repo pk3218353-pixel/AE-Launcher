@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Looper;
 import android.util.Log;
+import androidx.core.content.ContextCompat;
 
 import com.android.launcher3.compat.LauncherAppsCompat;
 import com.android.launcher3.compat.PackageInstallerCompat;
@@ -117,7 +118,7 @@ public class LauncherAppState {
             filter.addAction(Intent.ACTION_WALLPAPER_CHANGED);
         }
 
-        mContext.registerReceiver(mModel, filter);
+        ContextCompat.registerReceiver(mContext, mModel, filter, ContextCompat.RECEIVER_EXPORTED);
         UserManagerCompat.getInstance(mContext).enableAndResetCache();
         new ConfigMonitor(mContext).register();
 

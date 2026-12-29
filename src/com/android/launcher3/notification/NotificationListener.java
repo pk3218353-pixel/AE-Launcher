@@ -25,7 +25,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
-import android.support.annotation.Nullable;
+import androidx.annotation.Nullable;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
@@ -60,8 +60,31 @@ public class NotificationListener extends NotificationListenerService {
 
     private static NotificationListener sNotificationListenerInstance = null;
     private static NotificationsChangedListener sNotificationsChangedListener;
+    private static final List<Runnable> sUpdateCallbacks = new ArrayList<>();
     private static boolean sIsConnected;
     private static boolean sIsCreated;
+
+    public static volatile long sLatestTickerSeq = 0L;
+    public static volatile String sLatestTickerTitle = null;
+    public static volatile String sLatestTickerText = null;
+    public static volatile String sLatestTickerPkg = null;
+    public static volatile android.app.PendingIntent sLatestTickerIntent = null;
+
+    public static void addNotificationUpdateCallback(Runnable callback) {
+        if (callback != null && !sUpdateCallbacks.contains(callback)) {
+            sUpdateCallbacks.add(callback);
+        }
+    }
+
+    public static void removeNotificationUpdateCallback(Runnable callback) {
+        sUpdateCallbacks.remove(callback);
+    }
+
+    private static void notifyUpdateCallbacks() {
+        for (int i = 0; i < sUpdateCallbacks.size(); i++) {
+            sUpdateCallbacks.get(i).run();
+        }
+    }
 
     private final Handler mWorkerHandler;
     private final Handler mUiHandler;
@@ -110,6 +133,7 @@ public class NotificationListener extends NotificationListenerService {
                         sNotificationsChangedListener.onNotificationPosted(msg.packageUserKey,
                                 msg.notificationKey, msg.shouldBeFilteredOut);
                     }
+                    notifyUpdateCallbacks();
                     break;
                 case MSG_NOTIFICATION_REMOVED:
                     if (sNotificationsChangedListener != null) {
@@ -117,12 +141,14 @@ public class NotificationListener extends NotificationListenerService {
                                 = (Pair<PackageUserKey, NotificationKeyData>) message.obj;
                         sNotificationsChangedListener.onNotificationRemoved(pair.first, pair.second);
                     }
+                    notifyUpdateCallbacks();
                     break;
                 case MSG_NOTIFICATION_FULL_REFRESH:
                     if (sNotificationsChangedListener != null) {
                         sNotificationsChangedListener.onNotificationFullRefresh(
                                 (List<StatusBarNotification>) message.obj);
                     }
+                    notifyUpdateCallbacks();
                     break;
             }
             return true;
@@ -200,6 +226,25 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(final StatusBarNotification sbn) {
         super.onNotificationPosted(sbn);
+        if (sbn != null && !sbn.isOngoing()) {
+            try {
+                Notification n = sbn.getNotification();
+                if (n != null && n.extras != null) {
+                    CharSequence titleCs = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+                    CharSequence textCs = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+                    String title = titleCs != null ? titleCs.toString().trim() : "";
+                    String text = textCs != null ? textCs.toString().trim() : "";
+                    if (!TextUtils.isEmpty(title) || !TextUtils.isEmpty(text)) {
+                        sLatestTickerTitle = title;
+                        sLatestTickerText = text;
+                        sLatestTickerPkg = sbn.getPackageName();
+                        sLatestTickerIntent = n.contentIntent;
+                        sLatestTickerSeq++;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         mWorkerHandler.obtainMessage(MSG_NOTIFICATION_POSTED, new NotificationPostedMsg(sbn))
                 .sendToTarget();
     }

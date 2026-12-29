@@ -353,8 +353,12 @@ public class LauncherAppWidgetHostView extends AppWidgetHostView
     }
 
     public void switchToErrorView() {
+        AppWidgetProviderInfo info = getAppWidgetInfo();
+        if (info == null || info.provider == null) {
+            return;
+        }
         // Update the widget with 0 Layout id, to reset the view to error view.
-        updateAppWidget(new RemoteViews(getAppWidgetInfo().provider.getPackageName(), 0));
+        updateAppWidget(new RemoteViews(info.provider.getPackageName(), 0));
     }
 
     @Override

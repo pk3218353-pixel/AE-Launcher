@@ -2,7 +2,7 @@ package com.android.launcher3.dynamicui;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.support.v4.graphics.ColorUtils;
+import androidx.core.graphics.ColorUtils;
 import android.util.Pair;
 
 import com.android.launcher3.compat.WallpaperColorsCompat;
@@ -27,6 +27,7 @@ public class WallpaperColorInfo implements WallpaperManagerCompat.OnColorsChange
         }
     }
 
+    private final Context mContext;
     private final ArrayList<OnChangeListener> mListeners = new ArrayList<>();
     private final WallpaperManagerCompat mWallpaperManager;
     private final ColorExtractionAlgorithm mExtractionType;
@@ -34,13 +35,16 @@ public class WallpaperColorInfo implements WallpaperManagerCompat.OnColorsChange
     private int mSecondaryColor;
     private boolean mIsDark;
     private boolean mSupportsDarkText;
+    private int mLastNightMode = -1;
+    private String mLastThemeMode = null;
     private OnThemeChangeListener mOnThemeChangeListener;
 
     private WallpaperColorInfo(Context context) {
+        mContext = context;
         mWallpaperManager = WallpaperManagerCompat.getInstance(context);
         mWallpaperManager.addOnColorsChangedListener(this);
         mExtractionType = ColorExtractionAlgorithm.newInstance(context);
-        update(mWallpaperManager.getWallpaperColors(FLAG_SYSTEM));
+        update(mWallpaperManager.getWallpaperColors(FLAG_SYSTEM), context);
     }
 
     public int getMainColor() {
@@ -69,7 +73,21 @@ public class WallpaperColorInfo implements WallpaperManagerCompat.OnColorsChange
         }
     }
 
+    public void refreshThemeHints(Context context) {
+        Context effective = context != null ? context : mContext;
+        int night = effective.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        String mode = com.aelauncher.app.AeSettings.getThemeMode(effective);
+        if (night != mLastNightMode || !mode.equals(mLastThemeMode)) {
+            update(mWallpaperManager.getWallpaperColors(FLAG_SYSTEM), effective);
+        }
+    }
+
     private void update(WallpaperColorsCompat wallpaperColors) {
+        update(wallpaperColors, mContext);
+    }
+
+    private void update(WallpaperColorsCompat wallpaperColors, Context context) {
         Pair<Integer, Integer> colors = mExtractionType.extractInto(wallpaperColors);
         if (colors != null) {
             mMainColor = colors.first;
@@ -78,12 +96,22 @@ public class WallpaperColorInfo implements WallpaperManagerCompat.OnColorsChange
             mMainColor = FALLBACK_COLOR;
             mSecondaryColor = FALLBACK_COLOR;
         }
-        mSupportsDarkText = wallpaperColors != null
-                ? (wallpaperColors.getColorHints()
-                    & WallpaperColorsCompat.HINT_SUPPORTS_DARK_TEXT) > 0 : false;
-        mIsDark = wallpaperColors != null
-                ? (wallpaperColors.getColorHints()
-                    & WallpaperColorsCompat.HINT_SUPPORTS_DARK_THEME) > 0 : false;
+        mLastNightMode = context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        mLastThemeMode = com.aelauncher.app.AeSettings.getThemeMode(context);
+
+        if (com.aelauncher.app.AeSettings.isDarkMode(context)) {
+            mIsDark = true;
+            mSupportsDarkText = false;
+        } else if (com.aelauncher.app.AeSettings.THEME_LIGHT.equals(mLastThemeMode)) {
+            mIsDark = false;
+            mSupportsDarkText = true;
+        } else {
+            mSupportsDarkText = wallpaperColors != null
+                    && (wallpaperColors.getColorHints() & WallpaperColorsCompat.HINT_SUPPORTS_DARK_TEXT) > 0;
+            mIsDark = wallpaperColors != null
+                    && (wallpaperColors.getColorHints() & WallpaperColorsCompat.HINT_SUPPORTS_DARK_THEME) > 0;
+        }
     }
 
     public void setOnThemeChangeListener(OnThemeChangeListener onThemeChangeListener) {

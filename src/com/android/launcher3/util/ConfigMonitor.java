@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.util.Log;
+import androidx.core.content.ContextCompat;
 
 /**
  * {@link BroadcastReceiver} which watches configuration changes and
@@ -52,6 +53,8 @@ public class ConfigMonitor extends BroadcastReceiver {
     }
 
     public void register() {
-        mContext.registerReceiver(this, new IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED));
+        ContextCompat.registerReceiver(mContext, this,
+                new IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED),
+                ContextCompat.RECEIVER_EXPORTED);
     }
 }

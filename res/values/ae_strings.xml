@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Categories -->
+    <string name="ae_category_appearance">Appearance</string>
+    <string name="ae_category_grid">Grid &amp; Drawer</string>
+    <string name="ae_category_island">Dynamic Island</string>
+    <string name="ae_category_privacy">Privacy</string>
+
+    <!-- Theme -->
+    <string name="ae_theme_mode_title">Theme</string>
+    <string-array name="ae_theme_mode_names">
+        <item>Follow system</item>
+        <item>Light</item>
+        <item>Dark</item>
+        <item>AMOLED Black</item>
+    </string-array>
+    <string-array name="ae_theme_mode_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+        <item>black</item>
+    </string-array>
+
+    <!-- Grid -->
+    <string name="ae_desktop_columns_title">Desktop columns</string>
+    <string name="ae_desktop_rows_title">Desktop rows</string>
+    <string name="ae_drawer_columns_title">App drawer columns</string>
+    <string name="ae_drawer_rows_title">App drawer rows</string>
+    <string name="ae_hotseat_icons_title">Dock icons</string>
+    <string-array name="ae_grid_names">
+        <item>Default</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+    <string-array name="ae_grid_values" translatable="false">
+        <item>0</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
+    <!-- Glass -->
+    <string name="ae_glass_icons_title">Glass Icons</string>
+    <string name="ae_glass_icons_summary">Translucent glass backplate around app icons</string>
+    <string name="ae_glass_style_title">Glass style</string>
+    <string-array name="ae_glass_style_names">
+        <item>Frosted</item>
+        <item>Crystal</item>
+        <item>Tinted</item>
+    </string-array>
+    <string-array name="ae_glass_style_values" translatable="false">
+        <item>frosted</item>
+        <item>crystal</item>
+        <item>tinted</item>
+    </string-array>
+
+    <!-- Dynamic Island -->
+    <string name="ae_island_enable_title">Enable Dynamic Island</string>
+    <string name="ae_island_enable_summary">Floating pill for battery, media, and quick controls</string>
+    <string name="ae_island_customize_title">Calibrate Dynamic Island</string>
+    <string name="ae_island_customize_summary">Adjust position, size, radius, and visible items</string>
+    <string name="ae_island_hide_status_bar_title">Hide status bar</string>
+    <string name="ae_island_hide_status_bar_summary">Replace system status bar with Dynamic Island</string>
+    <string name="dynamic_island_customize_title">Live Island Calibrator</string>
+    <string name="dynamic_island_offset_y">Vertical Margin (Y-Offset)</string>
+    <string name="dynamic_island_offset_x">Horizontal Alignment Offset (X)</string>
+    <string name="dynamic_island_width_slider">Island Width</string>
+    <string name="dynamic_island_height_slider">Island Height</string>
+
+    <!-- Privacy -->
+    <string name="ae_hidden_apps_title">Hidden apps</string>
+    <string name="ae_hidden_apps_summary">Choose apps to hide from the app drawer</string>
+    <string name="ae_lock_hidden_apps_title">Protect hidden apps</string>
+    <string name="ae_lock_hidden_apps_summary">Require screen lock to open Hidden apps</string>
+    <string name="ae_hidden_apps_empty">No apps found</string>
+
+    <!-- Search chips -->
+    <string name="ae_search_play_store">Play Store</string>
+    <string name="ae_search_web">Web</string>
+    <string name="ae_search_youtube">YouTube</string>
+    <string name="ae_most_used">Most Used</string>
+
+    <!-- Tweaks -->
+    <string name="ae_glance_widget_label">Date Glance</string>
+    <string name="ae_glance_widget_desc">Movable day, date, alarm and battery header</string>
+    <string name="ae_glance_context_title">Glance context line</string>
+    <string name="ae_glance_context_summary">Show next alarm or battery status in Date Glance widget</string>
+    <string name="ae_monochrome_icons_title">Monochrome themed icons</string>
+    <string name="ae_monochrome_icons_summary">Apply subtle theme-matched monochrome tint to icons</string>
+    <string name="ae_badge_count_title">Notification badge counts</string>
+    <string name="ae_badge_count_summary">Show unread counts (1, 2, 99+) instead of plain dots</string>
+    <string name="ae_lock_layout_title">Lock home layout</string>
+    <string name="ae_lock_layout_summary">Prevent moving or removing home icons and widgets</string>
+    <string name="ae_lock_layout_toast">Home layout is locked</string>
+    <string name="ae_swipe_down_notifications_title">Swipe down for notifications</string>
+    <string name="ae_swipe_down_notifications_summary">Pull down anywhere on empty home screen to open shade</string>
+    <string name="ae_double_tap_sleep_title">Double-tap to lock</string>
+    <string name="ae_double_tap_sleep_summary">Double-tap empty home screen to lock (uses Accessibility)</string>
+    <string name="ae_double_tap_sleep_enable_prompt">Enable AE Launcher Double-Tap Sleep in Accessibility settings</string>
+    <string name="ae_double_tap_sleep_unsupported">Requires Android 9 or newer</string>
+    <string name="ae_sleep_service_label">AE Launcher Double-Tap Sleep</string>
+    <string name="ae_sleep_service_desc">Locks the screen when you double-tap empty space on the home screen. Does not read screen content.</string>
+    <string name="ae_auto_focus_search_title">Auto-focus drawer search</string>
+    <string name="ae_auto_focus_search_summary">Open keyboard immediately when opening the app drawer</string>
+    <string name="ae_drawer_section_headers_title">A–Z section headers</string>
+    <string name="ae_drawer_section_headers_summary">Group app drawer alphabetically (turn off for dense grid)</string>
+    <string name="ae_category_backup">Backup &amp; Restore</string>
+    <string name="ae_backup_layout_title">Backup layout &amp; settings</string>
+    <string name="ae_backup_layout_summary">Export AE settings and home shortcuts to a local JSON file</string>
+    <string name="ae_restore_layout_title">Restore layout &amp; settings</string>
+    <string name="ae_restore_layout_summary">Import settings and home shortcuts from a backup JSON file</string>
+</resources>

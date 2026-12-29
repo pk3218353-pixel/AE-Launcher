@@ -24,5 +24,6 @@
             android:layout_width="48dp"
             android:layout_height="@dimen/dynamic_grid_min_page_indicator_size"
             android:layout_gravity="top|center"
-            android:scaleType="centerInside"/>
+            android:scaleType="centerInside"
+            android:visibility="invisible"/>
 </com.android.launcher3.pageindicators.PageIndicatorLineCaret>

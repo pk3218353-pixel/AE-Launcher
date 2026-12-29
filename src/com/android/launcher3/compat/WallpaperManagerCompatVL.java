@@ -37,8 +37,9 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
-import android.support.annotation.Nullable;
-import android.support.v7.graphics.Palette;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.palette.graphics.Palette;
 import android.util.Log;
 import android.util.Pair;
 
@@ -81,12 +82,12 @@ public class WallpaperManagerCompatVL extends WallpaperManagerCompat {
         if (wallpaperId == -1 || wallpaperId != getWallpaperId(context)) {
             reloadColors();
         }
-        context.registerReceiver(new BroadcastReceiver() {
+        ContextCompat.registerReceiver(context, new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 reloadColors();
             }
-        }, new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED));
+        }, new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED), ContextCompat.RECEIVER_EXPORTED);
 
         // Register a receiver for results
         String permission = null;
@@ -103,12 +104,13 @@ public class WallpaperManagerCompatVL extends WallpaperManagerCompat {
             // Something went wrong. ignore
             Log.d(TAG, "Unable to get permission info", e);
         }
-        mContext.registerReceiver(new BroadcastReceiver() {
+        ContextCompat.registerReceiver(mContext, new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 handleResult(intent.getStringExtra(KEY_COLORS));
             }
-        }, new IntentFilter(ACTION_EXTRACTION_COMPLETE), permission, new Handler());
+        }, new IntentFilter(ACTION_EXTRACTION_COMPLETE), permission, new Handler(),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Nullable

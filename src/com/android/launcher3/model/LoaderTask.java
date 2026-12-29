@@ -34,6 +34,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.LongSparseArray;
 import android.util.MutableInt;
+import androidx.core.content.ContextCompat;
 
 import com.android.launcher3.AllAppsList;
 import com.android.launcher3.AppInfo;
@@ -742,11 +743,13 @@ public class LoaderTask implements Runnable {
 
             c.commitRestoredItems();
             if (!isSdCardReady && !pendingPackages.isEmpty()) {
-                context.registerReceiver(
+                ContextCompat.registerReceiver(
+                        context,
                         new SdCardAvailableReceiver(mApp, pendingPackages),
                         new IntentFilter(Intent.ACTION_BOOT_COMPLETED),
                         null,
-                        new Handler(LauncherModel.getWorkerLooper()));
+                        new Handler(LauncherModel.getWorkerLooper()),
+                        ContextCompat.RECEIVER_EXPORTED);
             }
 
             // Remove any empty screens

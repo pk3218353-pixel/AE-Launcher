@@ -19,7 +19,7 @@ package com.android.launcher3.widget;
 import android.content.Context;
 import android.content.pm.LauncherApps;
 import android.graphics.Point;
-import android.support.v7.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -151,6 +151,10 @@ public class WidgetsContainerView extends BaseContainerView
         if (mLauncher.getWorkspace().isSwitchingState()) return false;
         // Return if global dragging is not enabled
         if (!mLauncher.isDraggingEnabled()) return false;
+        if (com.aelauncher.app.AeSettings.isLayoutLocked(mLauncher)) {
+            Toast.makeText(mLauncher, R.string.ae_lock_layout_toast, Toast.LENGTH_SHORT).show();
+            return false;
+        }
 
         return beginDragging(v);
     }

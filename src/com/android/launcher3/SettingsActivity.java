@@ -51,6 +51,9 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getActionBar() != null) {
+            getActionBar().setDisplayHomeAsUpEnabled(true);
+        }
 
         if (savedInstanceState == null) {
             // Display the fragment as the main content.
@@ -58,6 +61,12 @@ public class SettingsActivity extends Activity {
                     .replace(android.R.id.content, new LauncherSettingsFragment())
                     .commit();
         }
+    }
+
+    @Override
+    public boolean onNavigateUp() {
+        finish();
+        return true;
     }
 
     /**
@@ -107,13 +116,230 @@ public class SettingsActivity extends Activity {
                 mIconBadgingObserver.register(NOTIFICATION_BADGING, NOTIFICATION_ENABLED_LISTENERS);
             }
 
-            Preference iconShapeOverride = findPreference(IconShapeOverride.KEY_PREFERENCE);
-            if (iconShapeOverride != null) {
-                if (IconShapeOverride.isSupported(getActivity())) {
-                    IconShapeOverride.handlePreferenceUi((ListPreference) iconShapeOverride);
-                } else {
-                    getPreferenceScreen().removePreference(iconShapeOverride);
+            bindAePreferences();
+        }
+
+        private boolean mNeedsRestart = false;
+        private static final int REQUEST_BACKUP_CREATE = 2001;
+        private static final int REQUEST_BACKUP_OPEN = 2002;
+
+        private void bindAePreferences() {
+            Preference.OnPreferenceChangeListener restartListener =
+                    new Preference.OnPreferenceChangeListener() {
+                        @Override
+                        public boolean onPreferenceChange(Preference preference, Object newValue) {
+                            mNeedsRestart = true;
+                            return true;
+                        }
+                    };
+            String[] restartKeys = {
+                    com.aelauncher.app.AeSettings.KEY_THEME_MODE,
+                    com.aelauncher.app.AeSettings.KEY_GLASS_ICONS,
+                    com.aelauncher.app.AeSettings.KEY_GLASS_STYLE,
+                    com.aelauncher.app.AeSettings.KEY_DESKTOP_COLUMNS,
+                    com.aelauncher.app.AeSettings.KEY_DESKTOP_ROWS,
+                    com.aelauncher.app.AeSettings.KEY_DRAWER_COLUMNS,
+                    com.aelauncher.app.AeSettings.KEY_DRAWER_ROWS,
+                    com.aelauncher.app.AeSettings.KEY_HOTSEAT_ICONS,
+                    com.aelauncher.app.AeSettings.KEY_DRAWER_SECTION_HEADERS,
+                    com.aelauncher.app.AeSettings.KEY_MONOCHROME_ICONS,
+                    com.aelauncher.app.AeSettings.KEY_BADGE_COUNT
+            };
+            for (String key : restartKeys) {
+                Preference p = findPreference(key);
+                if (p != null) {
+                    p.setOnPreferenceChangeListener(restartListener);
                 }
+            }
+
+            Preference calibrate = findPreference(com.aelauncher.app.AeSettings.KEY_ISLAND_CUSTOMIZE);
+            if (calibrate != null) {
+                calibrate.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        if (mNeedsRestart) {
+                            mNeedsRestart = false;
+                            restartLauncher(true);
+                            return true;
+                        }
+                        Intent intent = new Intent(getActivity(), Launcher.class);
+                        intent.putExtra(com.aelauncher.app.AeSettings.EXTRA_OPEN_ISLAND_CALIBRATOR, true);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        startActivity(intent);
+                        getActivity().finish();
+                        return true;
+                    }
+                });
+            }
+
+            Preference glanceContext = findPreference(com.aelauncher.app.AeSettings.KEY_GLANCE_CONTEXT);
+            if (glanceContext != null) {
+                glanceContext.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                    @Override
+                    public boolean onPreferenceChange(Preference preference, Object newValue) {
+                        if (getActivity() != null) {
+                            getActivity().getWindow().getDecorView().post(() ->
+                                    com.aelauncher.app.AeGlanceWidgetProvider.refreshAll(getActivity()));
+                        }
+                        return true;
+                    }
+                });
+            }
+
+            Preference hiddenApps = findPreference(com.aelauncher.app.AeSettings.KEY_MANAGE_HIDDEN);
+            if (hiddenApps != null) {
+                hiddenApps.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        startActivity(new Intent(getActivity(), com.aelauncher.app.AeHiddenAppsActivity.class));
+                        return true;
+                    }
+                });
+            }
+
+            Preference doubleTapSleep = findPreference(com.aelauncher.app.AeSettings.KEY_DOUBLE_TAP_SLEEP);
+            if (doubleTapSleep != null) {
+                doubleTapSleep.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                    @Override
+                    public boolean onPreferenceChange(Preference preference, Object newValue) {
+                        if (Boolean.TRUE.equals(newValue)
+                                && !com.aelauncher.app.AeSleepService.isRunning()) {
+                            android.widget.Toast.makeText(getActivity(),
+                                    R.string.ae_double_tap_sleep_enable_prompt,
+                                    android.widget.Toast.LENGTH_LONG).show();
+                            try {
+                                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        return true;
+                    }
+                });
+            }
+
+            Preference backupPref = findPreference(com.aelauncher.app.AeSettings.KEY_BACKUP_LAYOUT);
+            if (backupPref != null) {
+                backupPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("application/json");
+                        intent.putExtra(Intent.EXTRA_TITLE, "ae-launcher-backup.json");
+                        try {
+                            startActivityForResult(intent, REQUEST_BACKUP_CREATE);
+                        } catch (Exception e) {
+                            android.widget.Toast.makeText(getActivity(),
+                                    "Could not open file picker", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                        return true;
+                    }
+                });
+            }
+
+            Preference restorePref = findPreference(com.aelauncher.app.AeSettings.KEY_RESTORE_LAYOUT);
+            if (restorePref != null) {
+                restorePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("*/*");
+                        try {
+                            startActivityForResult(intent, REQUEST_BACKUP_OPEN);
+                        } catch (Exception e) {
+                            android.widget.Toast.makeText(getActivity(),
+                                    "Could not open file picker", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                        return true;
+                    }
+                });
+            }
+        }
+
+        @Override
+        public void onActivityResult(int requestCode, int resultCode, Intent data) {
+            super.onActivityResult(requestCode, resultCode, data);
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null
+                    || getActivity() == null) {
+                return;
+            }
+            final android.net.Uri uri = data.getData();
+            final Context appCtx = getActivity().getApplicationContext();
+            if (requestCode == REQUEST_BACKUP_CREATE) {
+                Utilities.THREAD_POOL_EXECUTOR.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        String msg;
+                        try {
+                            msg = com.aelauncher.app.AeBackupHelper.exportToUri(appCtx, uri);
+                        } catch (Exception e) {
+                            msg = "Backup failed: " + e.getMessage();
+                        }
+                        final String finalMsg = msg;
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    android.widget.Toast.makeText(appCtx, finalMsg,
+                                            android.widget.Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        }
+                    }
+                });
+            } else if (requestCode == REQUEST_BACKUP_OPEN) {
+                Utilities.THREAD_POOL_EXECUTOR.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        String msg;
+                        boolean ok = false;
+                        try {
+                            msg = com.aelauncher.app.AeBackupHelper.importFromUri(appCtx, uri);
+                            ok = true;
+                        } catch (Exception e) {
+                            msg = "Restore failed: " + e.getMessage();
+                        }
+                        final String finalMsg = msg;
+                        final boolean restart = ok;
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    android.widget.Toast.makeText(appCtx, finalMsg,
+                                            android.widget.Toast.LENGTH_LONG).show();
+                                    if (restart && getActivity() != null) {
+                                        mNeedsRestart = true;
+                                        getActivity().finish();
+                                    }
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        }
+
+        private void restartLauncher(boolean openCalibrator) {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.setPackage(getActivity().getPackageName());
+            home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (openCalibrator) {
+                home.putExtra(com.aelauncher.app.AeSettings.EXTRA_OPEN_ISLAND_CALIBRATOR, true);
+            }
+            startActivity(home);
+            android.os.Process.killProcess(android.os.Process.myPid());
+        }
+
+        @Override
+        public void onPause() {
+            super.onPause();
+            if (mNeedsRestart && getActivity() != null
+                    && getActivity().isFinishing()
+                    && !getActivity().isChangingConfigurations()) {
+                mNeedsRestart = false;
+                restartLauncher(false);
             }
         }
 

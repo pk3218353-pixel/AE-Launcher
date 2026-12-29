@@ -119,6 +119,7 @@ public class DeviceProfile {
     public int hotseatBarSizePx;
     public int hotseatBarTopPaddingPx;
     public int hotseatBarBottomPaddingPx;
+    private final int bottomSearchSpacePx;
 
     public int hotseatBarLeftNavBarLeftPaddingPx;
     public int hotseatBarLeftNavBarRightPaddingPx;
@@ -218,6 +219,10 @@ public class DeviceProfile {
                 res.getDimensionPixelSize(R.dimen.dynamic_grid_hotseat_top_padding);
         hotseatBarBottomPaddingPx =
                 res.getDimensionPixelSize(R.dimen.dynamic_grid_hotseat_bottom_padding);
+        bottomSearchSpacePx = isVerticalBarLayout()
+                ? 0
+                : (int) Utilities.pxFromDp(72f, dm);
+        hotseatBarBottomPaddingPx += bottomSearchSpacePx;
         hotseatBarLeftNavBarRightPaddingPx = res.getDimensionPixelSize(
                 R.dimen.dynamic_grid_hotseat_land_left_nav_bar_right_padding);
         hotseatBarRightNavBarRightPaddingPx = res.getDimensionPixelSize(
@@ -348,6 +353,9 @@ public class DeviceProfile {
         float invIconSizePx = isVerticalBarLayout() ? inv.landscapeIconSize : inv.iconSize;
         iconSizePx = (int) (Utilities.pxFromDp(invIconSizePx, dm) * scale);
         iconTextSizePx = (int) (Utilities.pxFromSp(inv.iconTextSize, dm) * scale);
+        if (inv.numColumns >= 5) {
+            iconTextSizePx = Math.min(iconTextSizePx, (int) (Utilities.pxFromSp(12.5f, dm) * scale));
+        }
         iconDrawablePaddingPx = (int) (iconDrawablePaddingOriginalPx * scale);
 
         cellHeightPx = iconSizePx + iconDrawablePaddingPx
@@ -364,10 +372,21 @@ public class DeviceProfile {
         cellWidthPx = iconSizePx + iconDrawablePaddingPx;
 
         // All apps
-        allAppsIconTextSizePx = iconTextSizePx;
+        allAppsIconTextSizePx = Math.min(iconTextSizePx, Utilities.pxFromSp(11.5f, dm) * scale);
         allAppsIconSizePx = iconSizePx;
-        allAppsIconDrawablePaddingPx = iconDrawablePaddingPx;
-        allAppsCellHeightPx = getCellSize().y;
+        allAppsIconDrawablePaddingPx = Math.min(iconDrawablePaddingPx,
+                (int) (Utilities.pxFromDp(5f, dm) * scale));
+        allAppsCellHeightPx = allAppsIconSizePx + allAppsIconDrawablePaddingPx
+                + Utilities.calculateTextHeight(allAppsIconTextSizePx)
+                + (int) Utilities.pxFromDp(10f, dm);
+        if (inv.numDrawerRows > 0 && availableHeightPx > 0) {
+            int minHeight = allAppsIconSizePx + Utilities.calculateTextHeight(allAppsIconTextSizePx)
+                    + (int) Utilities.pxFromDp(8f, dm);
+            int targetHeight = availableHeightPx / inv.numDrawerRows;
+            if (targetHeight >= minHeight) {
+                allAppsCellHeightPx = targetHeight;
+            }
+        }
 
         if (isVerticalBarLayout()) {
             // Always hide the Workspace text with vertical bar layout.
@@ -444,7 +463,8 @@ public class DeviceProfile {
     }
 
     public void updateAppsViewNumCols() {
-        allAppsNumCols = allAppsNumPredictiveCols = inv.numColumns;
+        allAppsNumCols = allAppsNumPredictiveCols =
+                inv.numDrawerColumns > 0 ? inv.numDrawerColumns : inv.numColumns;
     }
 
     /** Returns the width and height of the search bar, ignoring any padding. */
@@ -676,6 +696,20 @@ public class DeviceProfile {
                     hotseatBarBottomPaddingPx + mInsets.bottom + cellLayoutBottomPaddingPx);
         }
         hotseat.setLayoutParams(lp);
+
+        View bottomSearchBar = hotseat.findViewById(R.id.ae_bottom_search_bar);
+        if (bottomSearchBar != null) {
+            if (hasVerticalBarLayout) {
+                bottomSearchBar.setVisibility(View.GONE);
+            } else {
+                bottomSearchBar.setVisibility(View.VISIBLE);
+                FrameLayout.LayoutParams sblp =
+                        (FrameLayout.LayoutParams) bottomSearchBar.getLayoutParams();
+                sblp.bottomMargin = mInsets.bottom
+                        + (int) Utilities.pxFromDp(4f, launcher.getResources().getDisplayMetrics());
+                bottomSearchBar.setLayoutParams(sblp);
+            }
+        }
 
         // Layout the page indicators
         View pageIndicator = launcher.findViewById(R.id.page_indicator);

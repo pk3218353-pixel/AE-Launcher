@@ -18,13 +18,13 @@ package com.android.launcher3.allapps;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.support.animation.DynamicAnimation;
-import android.support.animation.SpringAnimation;
-import android.support.v4.view.accessibility.AccessibilityEventCompat;
-import android.support.v4.view.accessibility.AccessibilityNodeInfoCompat;
-import android.support.v4.view.accessibility.AccessibilityRecordCompat;
-import android.support.v7.widget.GridLayoutManager;
-import android.support.v7.widget.RecyclerView;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.core.view.accessibility.AccessibilityEventCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.accessibility.AccessibilityRecordCompat;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -73,10 +73,11 @@ public class AllAppsGridAdapter extends RecyclerView.Adapter<AllAppsGridAdapter.
     public static final int VIEW_TYPE_PREDICTION_DIVIDER = 1 << 6;
     public static final int VIEW_TYPE_APPS_LOADING_DIVIDER = 1 << 7;
     public static final int VIEW_TYPE_DISCOVERY_ITEM = 1 << 8;
+    public static final int VIEW_TYPE_SECTION_HEADER = 1 << 9;
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_SEARCH_MARKET_DIVIDER
-            | VIEW_TYPE_PREDICTION_DIVIDER;
+            | VIEW_TYPE_PREDICTION_DIVIDER | VIEW_TYPE_SECTION_HEADER;
     public static final int VIEW_TYPE_MASK_ICON = VIEW_TYPE_ICON
             | VIEW_TYPE_PREDICTION_ICON;
     public static final int VIEW_TYPE_MASK_CONTENT = VIEW_TYPE_MASK_ICON
@@ -93,6 +94,9 @@ public class AllAppsGridAdapter extends RecyclerView.Adapter<AllAppsGridAdapter.
      * ViewHolder for each icon.
      */
     public static class ViewHolder extends RecyclerView.ViewHolder {
+
+        public TextView sectionLetter;
+        public View sectionDivider;
 
         public ViewHolder(View v) {
             super(v);
@@ -320,6 +324,14 @@ public class AllAppsGridAdapter extends RecyclerView.Adapter<AllAppsGridAdapter.
                 View loadingDividerView = mLayoutInflater.inflate(
                         R.layout.all_apps_discovery_loading_divider, parent, false);
                 return new ViewHolder(loadingDividerView);
+            case VIEW_TYPE_SECTION_HEADER: {
+                View headerView = mLayoutInflater.inflate(
+                        R.layout.all_apps_section_header, parent, false);
+                ViewHolder vh = new ViewHolder(headerView);
+                vh.sectionLetter = headerView.findViewById(R.id.section_letter);
+                vh.sectionDivider = headerView.findViewById(R.id.section_divider);
+                return vh;
+            }
             case VIEW_TYPE_PREDICTION_DIVIDER:
             case VIEW_TYPE_SEARCH_MARKET_DIVIDER:
                 return new ViewHolder(mLayoutInflater.inflate(
@@ -337,6 +349,23 @@ public class AllAppsGridAdapter extends RecyclerView.Adapter<AllAppsGridAdapter.
                 AppInfo info = mApps.getAdapterItems().get(position).appInfo;
                 BubbleTextView icon = (BubbleTextView) holder.itemView;
                 icon.applyFromApplicationInfo(info);
+                ViewGroup.LayoutParams lp = icon.getLayoutParams();
+                int targetH = mLauncher.getDeviceProfile().allAppsCellHeightPx;
+                if (lp != null && lp.height != targetH) {
+                    lp.height = targetH;
+                    icon.setLayoutParams(lp);
+                }
+                break;
+            case VIEW_TYPE_SECTION_HEADER:
+                AlphabeticalAppsList.AdapterItem headerItem = mApps.getAdapterItems().get(position);
+                boolean darkHeader = com.aelauncher.app.AeSettings.isDarkMode(mLauncher);
+                if (holder.sectionLetter != null && headerItem != null) {
+                    holder.sectionLetter.setText(headerItem.sectionName);
+                    holder.sectionLetter.setTextColor(darkHeader ? 0xFF4FC3F7 : 0xFF1A73E8);
+                }
+                if (holder.sectionDivider != null) {
+                    holder.sectionDivider.setBackgroundColor(darkHeader ? 0x26FFFFFF : 0x1F000000);
+                }
                 break;
             case VIEW_TYPE_DISCOVERY_ITEM:
                 AppDiscoveryAppInfo appDiscoveryAppInfo = (AppDiscoveryAppInfo)

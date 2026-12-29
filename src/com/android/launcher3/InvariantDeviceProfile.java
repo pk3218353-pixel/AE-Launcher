@@ -63,6 +63,8 @@ public class InvariantDeviceProfile {
      */
     public int numRows;
     public int numColumns;
+    public int numDrawerColumns;
+    public int numDrawerRows;
 
     /**
      * The minimum number of predicted apps in all apps.
@@ -102,6 +104,8 @@ public class InvariantDeviceProfile {
                 p.numFolderRows, p.numFolderColumns, p.minAllAppsPredictionColumns,
                 p.iconSize, p.landscapeIconSize, p.iconTextSize, p.numHotseatIcons,
                 p.defaultLayoutId, p.demoModeLayoutId);
+        numDrawerColumns = p.numDrawerColumns;
+        numDrawerRows = p.numDrawerRows;
     }
 
     InvariantDeviceProfile(String n, float w, float h, int r, int c, int fr, int fc, int maapc,
@@ -143,9 +147,18 @@ public class InvariantDeviceProfile {
                 invDistWeightedInterpolate(minWidthDps,  minHeightDps, closestProfiles);
 
         InvariantDeviceProfile closestProfile = closestProfiles.get(0);
-        numRows = closestProfile.numRows;
-        numColumns = closestProfile.numColumns;
-        numHotseatIcons = closestProfile.numHotseatIcons;
+        int defaultRows = closestProfile.numRows;
+        int defaultCols = closestProfile.numColumns;
+        int defaultHotseat = closestProfile.numHotseatIcons;
+        if (minWidthDps < 600 && defaultCols > 5) {
+            defaultCols = 5;
+            defaultHotseat = Math.min(defaultHotseat, 5);
+        }
+        numRows = com.aelauncher.app.AeSettings.getDesktopRows(context, defaultRows);
+        numColumns = com.aelauncher.app.AeSettings.getDesktopColumns(context, defaultCols);
+        numDrawerColumns = com.aelauncher.app.AeSettings.getDrawerColumns(context, numColumns);
+        numDrawerRows = com.aelauncher.app.AeSettings.getDrawerRows(context);
+        numHotseatIcons = com.aelauncher.app.AeSettings.getHotseatIcons(context, defaultHotseat);
         defaultLayoutId = closestProfile.defaultLayoutId;
         demoModeLayoutId = closestProfile.demoModeLayoutId;
         numFolderRows = closestProfile.numFolderRows;
