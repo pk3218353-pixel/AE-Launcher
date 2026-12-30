@@ -65,10 +65,19 @@ public class NotificationListener extends NotificationListenerService {
     private static boolean sIsCreated;
 
     public static volatile long sLatestTickerSeq = 0L;
+    public static volatile String sLatestTickerKey = null;
     public static volatile String sLatestTickerTitle = null;
     public static volatile String sLatestTickerText = null;
     public static volatile String sLatestTickerPkg = null;
     public static volatile android.app.PendingIntent sLatestTickerIntent = null;
+
+    public static void clearLatestTicker() {
+        sLatestTickerKey = null;
+        sLatestTickerTitle = null;
+        sLatestTickerText = null;
+        sLatestTickerPkg = null;
+        sLatestTickerIntent = null;
+    }
 
     // Live Call & Timer/Stopwatch state for Dynamic Island
     public static volatile boolean sActiveCallPresent = false;
@@ -103,17 +112,23 @@ public class NotificationListener extends NotificationListenerService {
             sActiveCallPresent = false;
             sActiveTimerPresent = false;
             sRecentPeeks = Collections.emptyList();
+            clearLatestTicker();
             return;
         }
         try {
             StatusBarNotification[] all = getActiveNotifications();
             boolean callFound = false;
             boolean timerFound = false;
+            String activeTickerKey = sLatestTickerKey;
+            boolean tickerStillActive = false;
             List<NotifPeek> peeks = new ArrayList<>(2);
             if (all != null) {
                 Arrays.sort(all, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
                 for (StatusBarNotification sbn : all) {
                     if (sbn == null) continue;
+                    if (activeTickerKey != null && activeTickerKey.equals(sbn.getKey())) {
+                        tickerStillActive = true;
+                    }
                     Notification n = sbn.getNotification();
                     if (n == null || n.extras == null) continue;
                     CharSequence titleCs = n.extras.getCharSequence(Notification.EXTRA_TITLE);
@@ -152,6 +167,9 @@ public class NotificationListener extends NotificationListenerService {
             sActiveCallPresent = callFound;
             sActiveTimerPresent = timerFound;
             sRecentPeeks = peeks;
+            if (activeTickerKey != null && !tickerStillActive) {
+                clearLatestTicker();
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -316,12 +334,18 @@ public class NotificationListener extends NotificationListenerService {
         if (sbn != null && !sbn.isOngoing()) {
             try {
                 Notification n = sbn.getNotification();
-                if (n != null && n.extras != null) {
+                if (n != null && n.extras != null
+                        && (n.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
                     CharSequence titleCs = n.extras.getCharSequence(Notification.EXTRA_TITLE);
                     CharSequence textCs = n.extras.getCharSequence(Notification.EXTRA_TEXT);
                     String title = titleCs != null ? titleCs.toString().trim() : "";
                     String text = textCs != null ? textCs.toString().trim() : "";
-                    if (!TextUtils.isEmpty(title) || !TextUtils.isEmpty(text)) {
+                    String key = sbn.getKey();
+                    boolean isDuplicate = TextUtils.equals(key, sLatestTickerKey)
+                            && TextUtils.equals(title, sLatestTickerTitle)
+                            && TextUtils.equals(text, sLatestTickerText);
+                    if (!isDuplicate && (!TextUtils.isEmpty(title) || !TextUtils.isEmpty(text))) {
+                        sLatestTickerKey = key;
                         sLatestTickerTitle = title;
                         sLatestTickerText = text;
                         sLatestTickerPkg = sbn.getPackageName();
@@ -355,6 +379,9 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(final StatusBarNotification sbn) {
         super.onNotificationRemoved(sbn);
+        if (sbn != null && TextUtils.equals(sbn.getKey(), sLatestTickerKey)) {
+            clearLatestTicker();
+        }
         refreshIslandExtras();
         Pair<PackageUserKey, NotificationKeyData> packageUserKeyAndNotificationKey
                 = new Pair<>(PackageUserKey.fromNotification(sbn),

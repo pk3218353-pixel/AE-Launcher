@@ -128,12 +128,20 @@ public class DynamicIslandView extends View implements Insettable {
 
     private long mLastSeenTickerSeq = 0L;
     private boolean mTickerActive = false;
+    private String mTickerKey = null;
     private String mTickerText = null;
-    private final Runnable mDismissTickerRunnable = () -> {
-        mTickerActive = false;
-        requestLayout();
-        invalidate();
-    };
+    private final Runnable mDismissTickerRunnable = this::dismissTicker;
+
+    private void dismissTicker() {
+        mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
+        if (mTickerActive || mTickerText != null || mTickerKey != null) {
+            mTickerActive = false;
+            mTickerKey = null;
+            mTickerText = null;
+            requestLayout();
+            invalidate();
+        }
+    }
 
     private boolean mIsPlayingMedia = false;
     private long mLastMediaActionTime = 0L;
@@ -455,21 +463,30 @@ public class DynamicIslandView extends View implements Insettable {
                 mCachedAlarmLabel = null;
             }
         }
-        // Trigger brief notification ticker when a new notification arrives
+        // Trigger brief notification ticker only for genuinely new, active notifications
+        String latestKey = NotificationListener.sLatestTickerKey;
         long latestSeq = NotificationListener.sLatestTickerSeq;
+        if (mTickerActive && (TextUtils.isEmpty(latestKey)
+                || (mTickerKey != null && !TextUtils.equals(mTickerKey, latestKey)
+                        && latestSeq <= mLastSeenTickerSeq))) {
+            dismissTicker();
+        }
         if (mShowNotifications && latestSeq > mLastSeenTickerSeq) {
             mLastSeenTickerSeq = latestSeq;
-            String t = NotificationListener.sLatestTickerTitle;
-            String b = NotificationListener.sLatestTickerText;
-            String combined = !TextUtils.isEmpty(t)
-                    ? (!TextUtils.isEmpty(b) ? (t + ": " + b) : t)
-                    : b;
-            if (!TextUtils.isEmpty(combined) && mCurrentState == STATE_COMPACT) {
-                mTickerText = combined;
-                mTickerActive = true;
-                mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
-                mAnimationHandler.postDelayed(mDismissTickerRunnable, 4500L);
-                requestLayout();
+            if (!TextUtils.isEmpty(latestKey) && mCurrentState == STATE_COMPACT) {
+                String t = NotificationListener.sLatestTickerTitle;
+                String b = NotificationListener.sLatestTickerText;
+                String combined = !TextUtils.isEmpty(t)
+                        ? (!TextUtils.isEmpty(b) ? (t + ": " + b) : t)
+                        : b;
+                if (!TextUtils.isEmpty(combined)) {
+                    mTickerKey = latestKey;
+                    mTickerText = combined;
+                    mTickerActive = true;
+                    mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
+                    mAnimationHandler.postDelayed(mDismissTickerRunnable, 3500L);
+                    requestLayout();
+                }
             }
         }
     }
@@ -583,6 +600,8 @@ public class DynamicIslandView extends View implements Insettable {
             ContextCompat.registerReceiver(ctx, mRingerReceiver,
                     new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_EXPORTED);
         }
+        // Avoid replaying stale pre-attach notifications when view re-attaches
+        mLastSeenTickerSeq = NotificationListener.sLatestTickerSeq;
         refreshDynamicState();
         ensureTimeAndDateCache();
         NotificationListener.addNotificationUpdateCallback(mNotificationCallback);
@@ -1176,22 +1195,21 @@ public class DynamicIslandView extends View implements Insettable {
 
     private void openTickerTarget() {
         Context ctx = getContext();
-        mTickerActive = false;
-        mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
-        requestLayout();
-        invalidate();
+        android.app.PendingIntent intent = NotificationListener.sLatestTickerIntent;
+        String pkg = NotificationListener.sLatestTickerPkg;
+        NotificationListener.clearLatestTicker();
+        dismissTicker();
         if (ctx == null) {
             return;
         }
         try {
-            if (NotificationListener.sLatestTickerIntent != null) {
-                NotificationListener.sLatestTickerIntent.send();
+            if (intent != null) {
+                intent.send();
                 return;
             }
         } catch (Throwable ignored) {
         }
         try {
-            String pkg = NotificationListener.sLatestTickerPkg;
             if (!TextUtils.isEmpty(pkg)) {
                 Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
                 if (launch != null) {
@@ -1232,13 +1250,11 @@ public class DynamicIslandView extends View implements Insettable {
                 float dy = event.getY() - mDownY;
                 float dx = Math.abs(event.getX() - mDownX);
                 if (!mIsSwipeHandled && mTickerActive && mCurrentState == STATE_COMPACT
-                        && dy < -dp(20) && Math.abs(dy) > dx * 1.3f) {
+                        && (dy < -dp(16) || dx > dp(24))) {
                     mIsSwipeHandled = true;
                     removeCallbacks(mLongClickRunnable);
-                    mTickerActive = false;
-                    mAnimationHandler.removeCallbacks(mDismissTickerRunnable);
-                    requestLayout();
-                    invalidate();
+                    NotificationListener.clearLatestTicker();
+                    dismissTicker();
                     return true;
                 }
                 if (!mIsSwipeHandled && dy > dp(25) && dy > dx * 1.3f) {
@@ -1416,6 +1432,7 @@ public class DynamicIslandView extends View implements Insettable {
     }
 
     public void expand() {
+        dismissTicker();
         refreshDynamicState();
         ensureTimeAndDateCache();
         animateTo(STATE_EXPANDED, 1f, 320, true);
